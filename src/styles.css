@@ -1,0 +1,162 @@
+:root {
+  color: #142433;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #f5f7fa 0%, #eef3f7 100%);
+}
+
+.calc-banner {
+  background: #315d1c;
+  color: #fff;
+  padding: 12px 16px;
+  text-align: center;
+}
+
+.excel-grid {
+  border: 1px solid #2c2c2c;
+  display: grid;
+  grid-template-columns: 1.3fr 1.05fr 1.05fr 1.6fr 1.05fr 1.05fr;
+}
+
+.excel-grid > div {
+  border-right: 1px solid #2c2c2c;
+  border-top: 1px solid #2c2c2c;
+  min-height: 48px;
+}
+
+.excel-grid > div:nth-child(-n + 6) {
+  border-top: none;
+}
+
+.excel-grid > div:nth-child(6n + 1) {
+  border-left: none;
+}
+
+.excel-label,
+.excel-value,
+.excel-input {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.excel-label {
+  background: #fff;
+  font-weight: 600;
+}
+
+.excel-value {
+  background: #fff;
+  font-weight: 700;
+}
+
+.excel-input {
+  background: #fffef2;
+}
+
+.excel-input .MuiOutlinedInput-root {
+  background: transparent;
+}
+
+.excel-input .MuiOutlinedInput-notchedOutline {
+  border: none;
+}
+
+.excel-input .MuiInputBase-input {
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.blue-cell {
+  background: #4e7fd2;
+}
+
+.red-cell {
+  background: #ff2d00;
+  color: #fff;
+  font-weight: 700;
+}
+
+.yellow-cell {
+  background: #fff200;
+  font-weight: 700;
+}
+
+.mint-cell {
+  background: #bfe0c4;
+  color: #c62828;
+}
+
+.gray-cell {
+  background: #c9c9c9;
+  font-weight: 700;
+}
+
+.right-result-cell {
+  color: #d32f2f;
+  font-size: 1.6rem;
+}
+
+.highlight-result-cell {
+  background: #fff200;
+  color: #d32f2f;
+  font-size: 1.6rem;
+}
+
+.yellow-input-cell {
+  background: #fff200;
+}
+
+.input-title-cell {
+  font-weight: 700;
+}
+
+.large-cell {
+  grid-row: span 2;
+}
+
+@media (max-width: 1200px) {
+  .excel-grid {
+    grid-template-columns: repeat(6, minmax(110px, 1fr));
+    overflow-x: auto;
+  }
+}
+
+.print-sheet table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.print-sheet td,
+.print-sheet th {
+  border: 1px solid #3b3b3b;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .RaAppBar-root,
+  .RaSidebar-root,
+  button,
+  [role="navigation"] {
+    display: none !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
