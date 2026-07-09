@@ -25,7 +25,7 @@ function StatCard({
         <Typography color="text.secondary" variant="body2">
           {title}
         </Typography>
-        <Typography sx={{ mt: 1, fontWeight: 700 }} variant="h4">
+        <Typography sx={{ mt: 1, fontWeight: 500 }} variant="h4">
           {value}
         </Typography>
         <Typography sx={{ mt: 1 }} variant="body2">
@@ -59,10 +59,7 @@ export function DashboardPage() {
         sx={{ mb: 3 }}
       >
         <Box>
-          <Typography variant="h4">Demo báo giá màn hình LED</Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }} variant="body1">
-            Tập trung vào bảng tính cấu hình, preview phiếu chào giá và xuất PDF.
-          </Typography>
+          <Typography variant="h5">Demo báo giá màn hình LED</Typography>
         </Box>
         <Button
           color="secondary"
@@ -102,13 +99,9 @@ export function DashboardPage() {
                     key={quote.id}
                     sx={{
                       alignItems: "center",
-                      background: "#F8FBFE",
-                      border: "1px solid #D8E0E8",
-                      borderRadius: 2,
+
                       display: "grid",
-                      gap: 1,
                       gridTemplateColumns: "1.4fr 1fr 1fr auto",
-                      p: 2,
                     }}
                   >
                     <Box>

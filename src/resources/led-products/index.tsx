@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   CardContent,
+  Grid,
   Stack,
   Table,
   TableBody,
@@ -36,8 +37,8 @@ import { ensureSeedData } from "../../data/seed";
 import { InventoryItem, LedProduct } from "../../types";
 
 const FORM_PRIMARY = "#0B3C5D";
-const FORM_INPUT_BG = "#eef4fb";
-const FORM_INPUT_BORDER = "#a8c2df";
+const FORM_INPUT_BG = "#f5f5f5";
+const FORM_INPUT_BORDER = "#cfd8e3";
 
 const SAMPLE_IMPORT_TEXT = `Model\tChiều Rộng Module\tChiều Cao Module\tPixel Rộng\tPixel Cao\tGiá nhập
 P1.2 indoor\t320\t160\t256\t128\t1.330.000
@@ -175,52 +176,55 @@ function LedProductListActions() {
 }
 
 const productInputSx = {
-  width: { sm: 420, xs: "100%" },
+  width: "100%",
+  minWidth: 0,
   "& .MuiFilledInput-root": {
     alignItems: "flex-end",
-    background: FORM_INPUT_BG,
-    border: "1px solid transparent",
-    borderRadius: 2.5,
-    minHeight: 76,
+    // background: FORM_INPUT_BG,
+    borderRadius: 0,
+    minHeight: 54,
     overflow: "hidden",
-    transition: "border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease",
+    transition: "background-color 0.18s ease, box-shadow 0.18s ease",
   },
   "& .MuiFilledInput-root:hover": {
-    background: "#e8eff8",
+    background: "#f0f2f5",
   },
   "& .MuiFilledInput-root.Mui-focused": {
-    background: "#f4f8fd",
-    borderColor: FORM_INPUT_BORDER,
-    boxShadow: "0 0 0 3px rgba(11, 60, 93, 0.1)",
+    background: "#f7f8fa",
+    boxShadow: "inset 0 -2px 0 #eda42f",
   },
   "& .MuiFilledInput-root:before": {
-    borderBottom: `1px solid ${FORM_INPUT_BORDER}`,
+    borderBottom: `1px solid ${FORM_INPUT_BORDER} !important`,
   },
   "& .MuiFilledInput-root:hover:not(.Mui-disabled, .Mui-error):before": {
-    borderBottom: `1px solid ${FORM_INPUT_BORDER}`,
+    borderBottom: `1px solid ${FORM_INPUT_BORDER} !important`,
   },
   "& .MuiFilledInput-root:after": {
-    borderBottom: `2px solid ${FORM_PRIMARY}`,
+    borderBottom: "2px solid #eda42f !important",
   },
   "& .MuiFilledInput-input": {
-    fontSize: 24,
-    lineHeight: 1.25,
-    padding: "34px 22px 14px",
+    fontSize: 18,
+    lineHeight: 1.35,
+    padding: "28px 16px 10px",
   },
   "& .MuiInputLabel-root": {
-    color: "#667386",
-    fontSize: 18,
-    left: 10,
-    transform: "translate(12px, 14px) scale(1)",
+    color: "#6b7280",
+    fontSize: 14,
+    left: 4,
+    transform: "translate(12px, 10px) scale(1)",
   },
   "& .MuiInputLabel-root.Mui-focused": {
-    color: "#526175",
+    color: "#eda42f",
   },
   "& .MuiInputLabel-root.MuiInputLabel-shrink": {
-    transform: "translate(12px, 11px) scale(0.9)",
+    color: "#eda42f",
+    transform: "translate(12px, 8px) scale(0.88)",
   },
   "& .MuiFormHelperText-root": {
     marginLeft: 0,
+  },
+  "& .MuiSelect-select": {
+    minHeight: "0 !important",
   },
 } as const;
 
@@ -230,6 +234,36 @@ function ProductTextInput(props: React.ComponentProps<typeof TextInput>) {
 
 function ProductNumberInput(props: React.ComponentProps<typeof NumberInput>) {
   return <NumberInput variant="filled" {...props} sx={{ ...productInputSx, ...(props.sx || {}) }} />;
+}
+
+function ProductSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card sx={{ border: "none", boxShadow: "none", background: "transparent" }}>
+      <CardContent sx={{ p: 2.25 }}>
+        <Stack spacing={0.5} sx={{ mb: 2 }}>
+          <Typography fontSize={15} fontWeight={500} sx={{ color: FORM_PRIMARY }}>
+            {title}
+          </Typography>
+          {description ? (
+            <Typography color="text.secondary" sx={{ fontSize: 13 }} variant="body2">
+              {description}
+            </Typography>
+          ) : null}
+        </Stack>
+        <Grid container spacing={1.5}>
+          {children}
+        </Grid>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function LedProductList() {
@@ -253,45 +287,92 @@ export function LedProductList() {
 
 function ProductForm() {
   return (
-    <SimpleForm>
-      <ProductTextInput label="Tên sản phẩm" source="name" />
-      <ProductTextInput label="Thương hiệu" source="brand" />
-      <ProductTextInput label="Xuất xứ" source="origin" />
-      <ProductTextInput label="Model" source="model" />
-      <ProductTextInput label="Môi trường" source="environment" />
-      <ProductTextInput label="Điểm ảnh LED" source="ledPoint" />
-      <ProductNumberInput label="Rộng module" source="moduleWidth" />
-      <ProductNumberInput label="Cao module" source="moduleHeight" />
-      <ProductNumberInput label="Pixel rộng / module" source="pixelWidthPerModule" />
-      <ProductNumberInput label="Pixel cao / module" source="pixelHeightPerModule" />
-      <ProductNumberInput label="Số module / nguồn" source="maxModulesPerPSU" />
-      <ProductNumberInput label="Số module / card" source="maxModulesPerCard" />
-      <ProductNumberInput label="Đơn giá module" source="unitPricePerModule" />
-      <ProductNumberInput label="Đơn giá nguồn" source="unitPricePerPSU" />
-      <ProductNumberInput label="Đơn giá card" source="unitPricePerCard" />
-      <ProductNumberInput label="Tổng khung + thi công / m2" source="frameLaborPerM2" />
-      <ProductNumberInput label="Khung sắt / m2" source="frameCostPerM2" />
-      <ProductNumberInput label="Thi công / m2" source="installationCostPerM2" />
-      <ProductNumberInput label="Giá bộ xử lý" source="processorPrice" />
-      <ProductNumberInput label="Giá dây cáp" source="cablePrice" />
-      <ProductTextInput
-        label="Mô tả module"
-        multiline
-        source="moduleSpec"
-        sx={{
-          ...productInputSx,
-          "& .MuiFilledInput-root": {
-            ...productInputSx["& .MuiFilledInput-root"],
-            alignItems: "flex-start",
-            minHeight: 150,
-          },
-          "& .MuiFilledInput-input": {
-            ...productInputSx["& .MuiFilledInput-input"],
-            paddingTop: "48px",
-          },
-        }}
-      />
-      <ProductTextInput label="Trạng thái" source="status" />
+    <SimpleForm
+      sx={{
+        maxWidth: "none",
+        px: { md: 1, xs: 0 },
+        "& .RaSimpleForm-form": {
+          maxWidth: "none",
+        },
+      }}
+    >
+      <Stack spacing={2.5} sx={{ width: "100%" }}>
+        <Box>
+          <Typography fontSize={18} fontWeight={500} sx={{ color: FORM_PRIMARY }}>
+            Cấu hình sản phẩm LED
+          </Typography>
+        
+        </Box>
+
+        <Grid container spacing={2.5}>
+          <Grid size={{ lg: 6, xs: 12 }}>
+            <ProductSection
+              title="Thông tin sản phẩm"
+            >
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Tên sản phẩm" source="name" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Model" source="model" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Thương hiệu" source="brand" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Xuất xứ" source="origin" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Môi trường" source="environment" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Trạng thái" source="status" /></Grid>
+            </ProductSection>
+          </Grid>
+
+          <Grid border={"none"} size={{ lg: 6, xs: 12 }}>
+            <ProductSection
+              title="Thông số module"
+            >
+              <Grid size={{ sm: 6, xs: 12 }}><ProductTextInput label="Điểm ảnh LED" source="ledPoint" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Rộng module" source="moduleWidth" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Cao module" source="moduleHeight" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Pixel rộng / module" source="pixelWidthPerModule" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Pixel cao / module" source="pixelHeightPerModule" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Số module / nguồn" source="maxModulesPerPSU" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Số module / card" source="maxModulesPerCard" /></Grid>
+            </ProductSection>
+          </Grid>
+
+          <Grid size={{ lg: 6, xs: 12 }}>
+            <ProductSection
+              title="Giá module và điều khiển"
+            >
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Đơn giá module" source="unitPricePerModule" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Đơn giá nguồn" source="unitPricePerPSU" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Đơn giá card" source="unitPricePerCard" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Giá bộ xử lý" source="processorPrice" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Giá dây cáp" source="cablePrice" /></Grid>
+            </ProductSection>
+          </Grid>
+
+          {/* <Grid size={{ lg: 6, xs: 12 }}>
+            <ProductSection
+              title="Khung, thi công và cấu hình kỹ thuật"
+              description="Gần với cột cấu hình kỹ thuật trong Excel, dành cho chi phí thi công và mô tả kỹ thuật dài."
+            >
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Khung sắt / m2" source="frameCostPerM2" /></Grid>
+              <Grid size={{ sm: 6, xs: 12 }}><ProductNumberInput label="Thi công / m2" source="installationCostPerM2" /></Grid>
+              <Grid size={{ xs: 12 }}><ProductNumberInput label="Tổng khung + thi công / m2" source="frameLaborPerM2" /></Grid>
+              <Grid size={{ xs: 12 }}>
+                <ProductTextInput
+                  label="Mô tả module / cấu hình kỹ thuật"
+                  multiline
+                  source="moduleSpec"
+                  sx={{
+                    ...productInputSx,
+                    "& .MuiFilledInput-root": {
+                      ...productInputSx["& .MuiFilledInput-root"],
+                      alignItems: "flex-start",
+                    },
+                    "& .MuiFilledInput-input": {
+                      ...productInputSx["& .MuiFilledInput-input"],
+                    },
+                  }}
+                />
+              </Grid>
+            </ProductSection>
+          </Grid> */}
+        </Grid>
+      </Stack>
     </SimpleForm>
   );
 }
@@ -350,15 +431,13 @@ export function LedProductImport() {
       <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
         <Box>
           <Typography variant="h4">Nhập nhanh bảng giá LED</Typography>
-          <Typography color="text.secondary" variant="body2">
-            Dán dữ liệu từ Excel/Google Sheets theo cột: Model, Chiều Rộng Module, Chiều Cao Module, Pixel Rộng, Pixel Cao, Giá nhập.
-          </Typography>
+
         </Box>
         <Stack direction="row" spacing={1}>
-          <Button variant="outlined" onClick={() => redirect("/led-products")}>
+          <Button  onClick={() => redirect("/led-products")}>
             Quay lại
           </Button>
-          <Button disabled={isSaving} startIcon={<UploadFileIcon />} variant="contained" onClick={handleImport}>
+          <Button disabled={isSaving} startIcon={<UploadFileIcon />} onClick={handleImport}>
             Nhập dữ liệu
           </Button>
         </Stack>
@@ -384,7 +463,7 @@ export function LedProductImport() {
       <Card>
         <CardContent>
           <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1} sx={{ mb: 1.5 }}>
-            <Typography fontWeight={700}>Preview dữ liệu sẽ nhập</Typography>
+            <Typography fontWeight={500}>Preview dữ liệu sẽ nhập</Typography>
             <Typography color="text.secondary" variant="body2">
               {ledProductRows.length} cấu hình LED, {inventoryRows.length} vật tư
             </Typography>

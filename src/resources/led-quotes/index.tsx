@@ -32,11 +32,16 @@ const BRAND_SECONDARY_SOFT = "#FFF2E6";
 const BRAND_SECONDARY_BORDER = "#F4C79A";
 
 const COMPANY_INFO = {
-  name: "CÔNG TY TNHH LED SOLUTIONS",
+  name: "CÔNG TY TNHH THƯƠNG MẠI CÔNG NGHỆ MIỀN NAM",   
   address: "Địa chỉ: 123 Đường ABC, Quận 1, TP. Hồ Chí Minh",
   contact: "Hotline: 0909 123 456 | Email: info@ledsolutions.vn",
   website: "Website: www.ledsolutions.vn",
 };
+// TIÊU ĐỀ độc lập - tự do - hạnh phúc
+const FORMAT ={
+  header: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+  subHeader: "Độc lập - Tự do - Hạnh phúc",
+}
 
 const DEFAULT_SURVEY_HEIGHT = 1500;
 
@@ -54,7 +59,7 @@ function SectionTitle({
   return (
     <Stack alignItems="center" direction="row" spacing={1} sx={{ mb: 1.25 }}>
       {icon ? <Box sx={{ color: BRAND_PRIMARY, display: "inline-flex" }}>{icon}</Box> : null}
-      <Typography fontSize={16} fontWeight={800}>
+      <Typography fontSize={16} fontWeight={500}>
         {title}
       </Typography>
     </Stack>
@@ -170,11 +175,11 @@ const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>
   const lineItems = quote.lineItems ?? [];
   return (
     <Box ref={ref} className="print-sheet" sx={{ background: "#fff", border: `1px solid ${BRAND_PRIMARY_BORDER}`, color: "#111", p: { sm: 2.25, xs: 1.5 } }}>
-      <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1.5} sx={{ borderBottom: `2px solid ${BRAND_SECONDARY}`, pb: 1.75 }}>
+      <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1.5} >
         <Stack direction="row" spacing={2}>
           
           <Box>
-            <Typography fontSize={20} fontWeight={800} sx={{ color: BRAND_PRIMARY, letterSpacing: 0.3 }}>
+            <Typography fontSize={20} fontWeight={500} sx={{ color: BRAND_PRIMARY, letterSpacing: 0.3 }}>
               {COMPANY_INFO.name}
             </Typography>
             <Typography fontSize={13} variant="body2">{COMPANY_INFO.address}</Typography>
@@ -182,14 +187,20 @@ const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>
             <Typography fontSize={13} variant="body2">{COMPANY_INFO.website}</Typography>
           </Box>
         </Stack>
-        <Box sx={{ alignSelf: "flex-start", background: BRAND_PRIMARY_SOFT, border: `1px solid ${BRAND_PRIMARY_BORDER}`, borderRadius: 2, minWidth: 176, p: 1.25 }}>
-          <Typography fontSize={13} fontWeight={700} variant="body2">Số báo giá: {quote.code ?? "BG240501"}</Typography>
-          <Typography fontSize={13} sx={{ mt: 0.5 }} variant="body2">Ngày báo giá: {quote.quoteDate ?? "-"}</Typography>
-        </Box>
+        <Stack direction={{ sm: "row", xs: "column" }} spacing={1.5}>
+          <Box sx={{ alignSelf: "flex-start", minWidth: 176, p: 1.25 }}>
+            <Typography fontSize={13} fontWeight={500}  variant="body2">{FORMAT.header}</Typography>
+
+            <Typography fontSize={13} sx={{ mt: 0.5, justifyContent: "center", alignItems: "center" }} variant="body2">{FORMAT.subHeader}</Typography>
+          </Box>
+
+
+        </Stack>
+       
       </Stack>
 
       <Typography align="center" fontSize={{ sm: 28, xs: 24 }} fontWeight={500} sx={{ color: "#0f172a", mt: 2 }} variant="h4">
-        BẢNG CHÀO GIÁ MÀN HÌNH LED 
+        BẢNG CHÀO GIÁ MÀN HÌNH LED CHUYÊN DỤNG
       </Typography>
 
       <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" sx={{ mb: 2, mt: 1.75 }} spacing={1.5}>
@@ -197,9 +208,12 @@ const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>
           <Typography fontSize={13} variant="body2">Kính gửi: {quote.customerName ?? "Quý khách hàng"}</Typography>
           <Typography fontSize={13} sx={{ mt: 0.35 }} variant="body2">Tên dự án: {quote.projectName ?? "-"}</Typography>
         </Box>
-        <Typography fontSize={13} maxWidth={420} variant="body2">
-          Chúng tôi xin gửi đến Quý khách hàng bảng báo giá chi tiết cho phương án màn hình LED như sau:
-        </Typography>
+        {/* ngày báo gía */}
+        <Box>
+          <Typography fontSize={13} variant="body2">Mã báo giá: {quote.code ?? "-"}</Typography>
+          <Typography fontSize={13} sx={{ mt: 0.35 }} variant="body2">Ngày báo giá: {quote.quoteDate ?? "-"}</Typography>
+        </Box>
+
       </Stack>
 
       <Table size="small" sx={{ mb: 2 }}>
@@ -301,13 +315,11 @@ const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>
           <Typography fontWeight={500} variant="body2">ĐẠI DIỆN CÔNG TY</Typography>
           <Typography variant="caption">(Ký, ghi rõ họ tên)</Typography>
           <Box sx={{ height: 72 }} />
-          <Divider />
         </Box>
         <Box sx={{ textAlign: "center" }}>
           <Typography fontWeight={500} variant="body2">ĐẠI DIỆN KHÁCH HÀNG</Typography>
           <Typography variant="caption">(Ký, ghi rõ họ tên)</Typography>
           <Box sx={{ height: 72 }} />
-          <Divider />
         </Box>
       </Box>
     </Box>
@@ -673,7 +685,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
         <Grid size={{ lg: 4, xs: 12 }}>
           <Card sx={{  overflow: "hidden", position: { lg: "sticky" }, top: { lg: 88 } }}>
             <Box sx={{ alignItems: "center", display: "flex", gap: 1, px: 2, py: 1.5 }}>
-              <Typography fontSize={18} fontWeight={800}>THÔNG TIN BÁO GIÁ</Typography>
+              <Typography fontSize={18} fontWeight={500}>THÔNG TIN BÁO GIÁ</Typography>
             </Box>
             <CardContent sx={{ p: 1.75 }}>
               <SectionTitle icon={<BusinessCenterIcon fontSize="small" />} title="1. THÔNG TIN KHÁCH HÀNG" />
@@ -943,12 +955,12 @@ export function LedQuoteList() {
   return (
     <List sort={{ field: "quoteDate", order: "DESC" }}>
       <Datagrid rowClick="show">
-        <RaTextField source="code" />
-        <RaTextField source="customerName" />
-        <DateField source="quoteDate" />
-        <NumberField options={{ maximumFractionDigits: 2 }} source="actualAreaM2" />
-        <NumberField options={{ style: "currency", currency: "VND" }} source="grandTotal" />
-        <RaTextField source="status" />
+        <RaTextField source="code"  label="Mã báo giá" />
+        <RaTextField source="customerName" label="Tên khách hàng" />
+        <DateField source="quoteDate" label="Ngày báo giá" />
+        <NumberField options={{ maximumFractionDigits: 2 }} source="actualAreaM2" label="Diện tích thực tế (m²)" />
+        <NumberField options={{ style: "currency", currency: "VND" }} source="grandTotal" label="Tổng cộng" />
+        <RaTextField source="status" label="Trạng thái" />
         <EditButton />
       </Datagrid>
     </List>
@@ -1016,11 +1028,11 @@ export function LedQuoteShow() {
 
     return (
       <SimpleShowLayout>
-        <RaTextField source="code" />
-        <RaTextField source="customerName" />
-        <RaTextField source="company" />
-        <NumberField options={{ maximumFractionDigits: 2 }} source="actualAreaM2" />
-        <NumberField options={{ style: "currency", currency: "VND" }} source="grandTotal" />
+        <RaTextField source="code" label="Mã báo giá" />
+        <RaTextField source="customerName" label="Tên khách hàng" />
+        <RaTextField source="company" label="Tên công ty" />
+        <NumberField options={{ maximumFractionDigits: 2 }} source="actualAreaM2" label="Diện tích thực tế (m²)" />
+        <NumberField options={{ style: "currency", currency: "VND" }} source="grandTotal" label="Tổng cộng" />
         <Button disabled={isExportingPdf} onClick={handleExportPdf} startIcon={<PrintIcon />} variant="outlined">
           {isExportingPdf ? "Đang xuất PDF..." : "Tải PDF"}
         </Button>
