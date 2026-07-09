@@ -9,7 +9,7 @@ import { Route } from "react-router-dom";
 import { DashboardPage } from "../resources/dashboard/DashboardPage";
 import { CustomerCreate, CustomerEdit, CustomerList } from "../resources/customers";
 import { InventoryItemCreate, InventoryItemEdit, InventoryItemList } from "../resources/inventory-items";
-import { LedProductCreate, LedProductEdit, LedProductList } from "../resources/led-products";
+import { LedProductCreate, LedProductEdit, LedProductImport, LedProductList } from "../resources/led-products";
 import {
   LedQuoteCreate,
   LedQuoteEdit,
@@ -25,6 +25,7 @@ export function App() {
     <Admin dashboard={DashboardPage} dataProvider={dataProvider} theme={theme}>
       <CustomRoutes>
         <Route path="/quotes/new" element={<LedQuoteCreate />} />
+        <Route path="/led-products/import" element={<LedProductImport />} />
       </CustomRoutes>
       <Resource
         name="led-quotes"
