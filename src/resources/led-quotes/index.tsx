@@ -5,6 +5,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import BusinessCenterIcon from "@mui/icons-material/BusinessCenter";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import HomeWorkOutlinedIcon from "@mui/icons-material/HomeWorkOutlined";
+import SettingsInputHdmiOutlinedIcon from "@mui/icons-material/SettingsInputHdmiOutlined";
 import WbSunnyOutlinedIcon from "@mui/icons-material/WbSunnyOutlined";
 import { Alert, Box, Button, Card, CardContent, Divider, Grid, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField as MuiTextField, Typography } from "@mui/material";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -13,11 +14,11 @@ import { useParams } from "react-router-dom";
 
 import { db } from "../../data/db";
 import { ensureSeedData } from "../../data/seed";
-import { CalculationResult, Customer, LedProduct, LedQuote, LedQuoteFormInputs, FormulaOverrides, SheetMetricKey } from "../../types";
+import { CalculationResult, Customer, LedProduct, LedQuote, LedQuoteFormInputs } from "../../types";
 import { formatCurrency } from "../../utils/currency";
 import { generateQuoteCode } from "../../utils/ids";
-import { buildQuoteFromSheetMetrics, calculateLedQuote } from "../../utils/led-calculator";
-import { evaluateFormState, validateSheetMetrics } from "../../utils/led-sheet";
+import { buildQuoteFromSheetMetrics, calculateThreeStepWizardMetrics, deriveSurveyWidthFromHeight } from "../../utils/led-calculator";
+import { exportLedQuoteElementToPdf } from "../../utils/led-quote-pdf";
 
 type QuoteBuilderMode = "create" | "edit";
 
@@ -36,6 +37,12 @@ const COMPANY_INFO = {
   contact: "Hotline: 0909 123 456 | Email: info@ledsolutions.vn",
   website: "Website: www.ledsolutions.vn",
 };
+
+const DEFAULT_SURVEY_HEIGHT = 1500;
+
+function formatMetersFromMm(value: number, digits = 2) {
+  return (value / 1000).toFixed(digits);
+}
 
 function SectionTitle({
   icon,
@@ -156,15 +163,16 @@ const TextField = (props: React.ComponentProps<typeof MuiTextField>) => (
   />
 );
 
-function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: LedProduct | null }) {
+const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>; product?: LedProduct | null }>(function QuotePreview(
+  { quote, product },
+  ref,
+) {
   const lineItems = quote.lineItems ?? [];
   return (
-    <Box className="print-sheet" sx={{ background: "#fff", border: `1px solid ${BRAND_PRIMARY_BORDER}`, color: "#111", p: { sm: 2.25, xs: 1.5 } }}>
+    <Box ref={ref} className="print-sheet" sx={{ background: "#fff", border: `1px solid ${BRAND_PRIMARY_BORDER}`, color: "#111", p: { sm: 2.25, xs: 1.5 } }}>
       <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1.5} sx={{ borderBottom: `2px solid ${BRAND_SECONDARY}`, pb: 1.75 }}>
         <Stack direction="row" spacing={2}>
-          <Box sx={{ alignItems: "center", background: `linear-gradient(180deg, ${BRAND_SECONDARY_SOFT} 0%, #fde3c8 100%)`, color: BRAND_SECONDARY, display: "flex", height: 60, justifyContent: "center", width: 60 }}>
-            <ApartmentIcon sx={{ fontSize: 36 }} />
-          </Box>
+          
           <Box>
             <Typography fontSize={20} fontWeight={800} sx={{ color: BRAND_PRIMARY, letterSpacing: 0.3 }}>
               {COMPANY_INFO.name}
@@ -197,7 +205,7 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
       <Table size="small" sx={{ mb: 2 }}>
         <TableHead>
           <TableRow sx={{ background: BRAND_PRIMARY_SOFT }}>
-            <TableCell align="center" colSpan={4} sx={{ color: BRAND_PRIMARY, fontWeight: 700 }}>THÔNG SỐ KỸ THUẬT TỔNG QUAN</TableCell>
+            <TableCell align="center" colSpan={4} sx={{ color: BRAND_PRIMARY, fontWeight: 500 }}>THÔNG SỐ KỸ THUẬT TỔNG QUAN</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -205,31 +213,31 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
             <TableCell>Thương hiệu</TableCell>
             <TableCell>{product?.brand ?? "-"}</TableCell>
             <TableCell>Kích thước hiển thị (W x H)</TableCell>
-            <TableCell sx={{ color: "error.main", fontWeight: 700 }}>{quote.actualWidth ?? 0} x {quote.actualHeight ?? 0}</TableCell>
+            <TableCell sx={{ color: "error.main", fontWeight: 500 }}>{quote.actualWidth ?? 0} x {quote.actualHeight ?? 0}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Xuất xứ</TableCell>
             <TableCell>{product?.origin ?? "-"}</TableCell>
             <TableCell>Tổng diện tích (m2)</TableCell>
-            <TableCell sx={{ color: "error.main", fontWeight: 700 }}>{quote.actualAreaM2 ?? 0}</TableCell>
+            <TableCell sx={{ color: "error.main", fontWeight: 500 }}>{quote.actualAreaM2 ?? 0}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Model LED</TableCell>
             <TableCell>{product?.model ?? "-"}</TableCell>
             <TableCell>Kích thước (inch)</TableCell>
-            <TableCell sx={{ color: "error.main", fontWeight: 700 }}>{quote.diagonalInches ?? 0}</TableCell>
+            <TableCell sx={{ color: "error.main", fontWeight: 500 }}>{quote.diagonalInches ?? 0}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Điểm ảnh LED</TableCell>
             <TableCell>{product?.ledPoint ?? "-"}</TableCell>
             <TableCell>Độ phân giải</TableCell>
-            <TableCell sx={{ color: "error.main", fontWeight: 700 }}>{quote.resolutionWidth ?? 0} x {quote.resolutionHeight ?? 0}</TableCell>
+            <TableCell sx={{ color: "error.main", fontWeight: 500 }}>{quote.resolutionWidth ?? 0} x {quote.resolutionHeight ?? 0}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Môi trường hoạt động</TableCell>
             <TableCell>{product?.environment ?? "-"}</TableCell>
             <TableCell>Tổng số module</TableCell>
-            <TableCell sx={{ color: "error.main", fontWeight: 700 }}>{quote.totalModules ?? 0}</TableCell>
+            <TableCell sx={{ color: "error.main", fontWeight: 500 }}>{quote.totalModules ?? 0}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -237,15 +245,15 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
       <Table size="small">
         <TableHead>
           <TableRow sx={{ background: BRAND_PRIMARY_SOFT }}>
-            <TableCell align="center" colSpan={6} sx={{ color: BRAND_PRIMARY, fontWeight: 700 }}>CHI TIẾT BÁO GIÁ</TableCell>
+            <TableCell align="center" colSpan={6} sx={{ color: BRAND_PRIMARY, fontWeight: 500 }}>CHI TIẾT BÁO GIÁ</TableCell>
           </TableRow>
           <TableRow>
-            <TableCell sx={{ fontWeight: 700 }}>STT</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>DANH MỤC SẢN PHẨM</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>ĐVT</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>SỐ LƯỢNG</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>ĐƠN GIÁ BÁN (VND)</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>THÀNH TIỀN (VND)</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>STT</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>DANH MỤC SẢN PHẨM</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>ĐVT</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>SỐ LƯỢNG</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>ĐƠN GIÁ BÁN (VND)</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>THÀNH TIỀN (VND)</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -264,25 +272,25 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
           ))}
           <TableRow>
             <TableCell colSpan={4} />
-            <TableCell sx={{ fontWeight: 700 }}>TỔNG CỘNG TRƯỚC VAT</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>{formatCurrency(quote.beforeTax ?? 0)}</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>TỔNG CỘNG TRƯỚC VAT</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(quote.beforeTax ?? 0)}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell colSpan={4} />
-            <TableCell sx={{ fontWeight: 700 }}>THUẾ VAT</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>{formatCurrency(quote.vatAmount ?? 0)}</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>THUẾ VAT</TableCell>
+            <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(quote.vatAmount ?? 0)}</TableCell>
           </TableRow>
           <TableRow sx={{ background: BRAND_PRIMARY }}>
             <TableCell colSpan={4} />
-            <TableCell sx={{ color: "#fff", fontWeight: 800 }}>TỔNG CỘNG THANH TOÁN</TableCell>
-            <TableCell sx={{ color: "#fff", fontWeight: 800 }}>{formatCurrency(quote.grandTotal ?? 0)}</TableCell>
+            <TableCell sx={{ color: "#fff", fontWeight: 500 }}>TỔNG CỘNG</TableCell>
+            <TableCell sx={{ color: "#fff", fontWeight: 500 }}>{formatCurrency(quote.grandTotal ?? 0)}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
 
-      <Box sx={{ background: BRAND_PRIMARY_SOFT, border: `1px solid ${BRAND_PRIMARY_BORDER}`, borderRadius: 2, display: "grid", gap: 2, gridTemplateColumns: { sm: "1.4fr 1fr 1fr", xs: "1fr" }, mt: 1.75, p: 1.75 }}>
+      <Box sx={{  display: "grid", gap: 2, gridTemplateColumns: { sm: "1.4fr 1fr 1fr", xs: "1fr" }, mt: 1.75, p: 1.75 }}>
         <Box>
-          <Typography fontWeight={700} sx={{ color: BRAND_PRIMARY }} variant="body2">ĐIỀU KHOẢN THƯƠNG MẠI</Typography>
+          <Typography fontWeight={500} sx={{ color: BRAND_PRIMARY }} variant="body2">ĐIỀU KHOẢN THƯƠNG MẠI</Typography>
           <Typography component="div" fontSize={13} sx={{ mt: 1 }} variant="body2">
             • {quote.note ?? "Bảo hành 24 tháng. Thi công trong 5-7 ngày."}
           </Typography>
@@ -290,13 +298,13 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
           <Typography component="div" fontSize={13} variant="body2">• Báo giá có hiệu lực trong vòng 15 ngày.</Typography>
         </Box>
         <Box sx={{ textAlign: "center" }}>
-          <Typography fontWeight={700} variant="body2">ĐẠI DIỆN CÔNG TY</Typography>
+          <Typography fontWeight={500} variant="body2">ĐẠI DIỆN CÔNG TY</Typography>
           <Typography variant="caption">(Ký, ghi rõ họ tên)</Typography>
           <Box sx={{ height: 72 }} />
           <Divider />
         </Box>
         <Box sx={{ textAlign: "center" }}>
-          <Typography fontWeight={700} variant="body2">ĐẠI DIỆN KHÁCH HÀNG</Typography>
+          <Typography fontWeight={500} variant="body2">ĐẠI DIỆN KHÁCH HÀNG</Typography>
           <Typography variant="caption">(Ký, ghi rõ họ tên)</Typography>
           <Box sx={{ height: 72 }} />
           <Divider />
@@ -304,22 +312,7 @@ function QuotePreview({ quote, product }: { quote: Partial<LedQuote>; product?: 
       </Box>
     </Box>
   );
-}
-
-const FORMULA_FIELDS: Array<{ key: SheetMetricKey; label: string; defaultFormula: string }> = [
-  { key: "actualWidth", label: "Chiều rộng thực tế (mm)", defaultFormula: "moduleCols * moduleWidth" },
-  { key: "actualHeight", label: "Chiều cao thực tế (mm)", defaultFormula: "moduleRows * moduleHeight" },
-  { key: "actualAreaM2", label: "Diện tích thực tế (m2)", defaultFormula: "(actualWidth * actualHeight) / 1000000" },
-  { key: "moduleCols", label: "Số cột module", defaultFormula: "moduleColsInput > 0 ? moduleColsInput : Math.ceil(requestedWidth / moduleWidth)" },
-  { key: "moduleRows", label: "Số hàng module", defaultFormula: "moduleRowsInput > 0 ? moduleRowsInput : Math.ceil(requestedHeight / moduleHeight)" },
-  { key: "totalModules", label: "Tổng số module", defaultFormula: "moduleCols * moduleRows" },
-  { key: "totalPowerSupplies", label: "Tổng số nguồn", defaultFormula: "Math.ceil(totalModules / maxModulesPerPSU)" },
-  { key: "totalReceivingCards", label: "Tổng số card", defaultFormula: "Math.ceil(totalModules / maxModulesPerCard)" },
-  { key: "resolutionWidth", label: "Độ phân giải rộng (pixel)", defaultFormula: "moduleCols * pixelWidthPerModule" },
-  { key: "resolutionHeight", label: "Độ phân giải cao (pixel)", defaultFormula: "moduleRows * pixelHeightPerModule" },
-  { key: "totalPixels", label: "Tổng số pixel", defaultFormula: "resolutionWidth * resolutionHeight" },
-  { key: "diagonalInches", label: "Kích thước chéo (inch)", defaultFormula: "Math.sqrt(actualWidth * actualWidth + actualHeight * actualHeight) / 25.4" },
-];
+});
 
 function defaultProductFormInputs(product: LedProduct, current: LedQuoteFormInputs): LedQuoteFormInputs {
   return {
@@ -356,8 +349,8 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
   const [discountAmount, setDiscountAmount] = useState(0);
   const [note, setNote] = useState("Bảo hành 24 tháng. Thi công trong 5-7 ngày.");
   const [formInputs, setFormInputs] = useState<LedQuoteFormInputs>({
-    requestedWidth: 2655,
-    requestedHeight: 1500,
+    requestedWidth: deriveSurveyWidthFromHeight(DEFAULT_SURVEY_HEIGHT),
+    requestedHeight: DEFAULT_SURVEY_HEIGHT,
     moduleColsInput: 0,
     moduleRowsInput: 0,
     moduleWidth: 0,
@@ -367,10 +360,10 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
     maxModulesPerPSU: 0,
     maxModulesPerCard: 0,
   });
-  const [formulaOverrides, setFormulaOverrides] = useState<FormulaOverrides>({});
   const [generatedQuote, setGeneratedQuote] = useState<CalculationResult | null>(null);
-  const [parityStatus, setParityStatus] = useState<{ matches: boolean; message: string } | null>(null);
   const [existingQuoteCode, setExistingQuoteCode] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const previewRef = React.useRef<HTMLDivElement | null>(null);
 
   const filteredProducts = useMemo(
     () => products.filter((product) => product.environment === selectedEnvironment),
@@ -409,7 +402,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
         setVatRate(quote.vatRate);
         setDiscountAmount(quote.discountAmount);
         setNote(quote.note);
-        setFormInputs((current) => ({
+        setFormInputs((current) => defaultProductFormInputs(productRows.find((item) => item.id === quote.ledProductId) ?? productRows[0], {
           ...current,
           requestedWidth: quote.requestedWidth,
           requestedHeight: quote.requestedHeight,
@@ -480,8 +473,6 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
       setSelectedEnvironment(product.environment);
     }
     setGeneratedQuote(null);
-    setParityStatus(null);
-    setFormulaOverrides({});
   }, [products]);
 
   const handleCustomerChange = useCallback((customerId: number) => {
@@ -501,16 +492,15 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
       return;
     }
 
-    const metrics = evaluateFormState(formInputs, formulaOverrides);
-    const validationIssues = validateSheetMetrics(metrics);
-
-    if (validationIssues.length > 0) {
-      notify(
-        `Cần kiểm tra lại: ${validationIssues.map((issue) => issue.label).join(", ")}.`,
-        { type: "warning" },
-      );
+    if (formInputs.requestedHeight <= 0) {
+      notify("Cần nhập chiều cao khảo sát ban đầu lớn hơn 0.", { type: "warning" });
       return;
     }
+
+    const metrics = calculateThreeStepWizardMetrics({
+      surveyHeight: formInputs.requestedHeight,
+      product: selectedProduct,
+    });
 
     const result = buildQuoteFromSheetMetrics({
       metrics,
@@ -520,29 +510,9 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
       discountAmount,
     });
 
-    const parity = calculateLedQuote({
-      width: metrics.requestedWidth,
-      height: metrics.requestedHeight,
-      marginRate,
-      vatRate,
-      discountAmount,
-      product: selectedProduct,
-    });
-
-    const matches =
-      parity.totalModules === result.totalModules &&
-      parity.totalPowerSupplies === result.totalPowerSupplies &&
-      parity.totalReceivingCards === result.totalReceivingCards &&
-      parity.resolutionWidth === result.resolutionWidth &&
-      parity.resolutionHeight === result.resolutionHeight;
-
     setGeneratedQuote(result);
-    setParityStatus({
-      matches,
-      message: matches ? "Kết quả form khớp với logic LED hiện tại." : "Kết quả form khác với logic LED hiện tại.",
-    });
     notify("Đã Gen dữ liệu báo giá.", { type: "success" });
-  }, [selectedProduct, formInputs, formulaOverrides, marginRate, vatRate, discountAmount, notify]);
+  }, [selectedProduct, formInputs.requestedHeight, marginRate, vatRate, discountAmount, notify]);
 
   const handleSave = useCallback(async () => {
     if (!selectedProduct || !generatedQuote || !customerName.trim()) {
@@ -623,12 +593,30 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
       }
     : {};
 
-  const liveMetrics = evaluateFormState(formInputs, formulaOverrides);
-  const liveIssues = validateSheetMetrics(liveMetrics);
-  const liveSuggestionCols = Math.ceil((formInputs.requestedWidth || 0) / (formInputs.moduleWidth || 1));
-  const liveSuggestionRows = Math.ceil((formInputs.requestedHeight || 0) / (formInputs.moduleHeight || 1));
+  const liveMetrics = useMemo(() => {
+    if (!selectedProduct || formInputs.requestedHeight <= 0) {
+      return null;
+    }
+
+    return calculateThreeStepWizardMetrics({
+      surveyHeight: formInputs.requestedHeight,
+      product: selectedProduct,
+    });
+  }, [selectedProduct, formInputs.requestedHeight]);
+
+  const liveIssues = useMemo(() => {
+    const issues: string[] = [];
+    if (formInputs.requestedHeight <= 0) {
+      issues.push("Cần nhập chiều cao khảo sát ban đầu lớn hơn 0.");
+    }
+    if (!selectedProduct) {
+      issues.push("Cần chọn model LED.");
+    }
+    return issues;
+  }, [formInputs.requestedHeight, selectedProduct]);
+
   const liveQuote = useMemo(() => {
-    if (!selectedProduct || liveIssues.length > 0) {
+    if (!selectedProduct || !liveMetrics || liveIssues.length > 0) {
       return null;
     }
 
@@ -640,7 +628,44 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
       discountAmount,
     });
   }, [discountAmount, liveIssues.length, liveMetrics, marginRate, selectedProduct, vatRate]);
-  const previewResult = liveQuote ?? generatedQuote;
+  const previewResult = generatedQuote ?? liveQuote;
+
+  const handleExportPdf = useCallback(async () => {
+    if (!previewRef.current || !previewResult) {
+      notify("Chưa có dữ liệu preview để xuất PDF.", { type: "warning" });
+      return;
+    }
+
+    setIsExportingPdf(true);
+    try {
+      await exportLedQuoteElementToPdf({
+        element: previewRef.current,
+        filename: existingQuoteCode ?? generateQuoteCode(),
+      });
+      notify("Đã xuất file PDF.", { type: "success" });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Không thể xuất PDF.", { type: "error" });
+    } finally {
+      setIsExportingPdf(false);
+    }
+  }, [existingQuoteCode, notify, previewResult]);
+
+  const displayMetrics = generatedQuote
+    ? {
+        actualWidth: generatedQuote.actualWidth,
+        actualHeight: generatedQuote.actualHeight,
+        actualAreaM2: generatedQuote.actualAreaM2,
+        moduleCols: generatedQuote.moduleCols,
+        moduleRows: generatedQuote.moduleRows,
+        totalModules: generatedQuote.totalModules,
+        totalPowerSupplies: generatedQuote.totalPowerSupplies,
+        totalReceivingCards: generatedQuote.totalReceivingCards,
+        resolutionWidth: generatedQuote.resolutionWidth,
+        resolutionHeight: generatedQuote.resolutionHeight,
+        totalPixels: generatedQuote.totalPixels,
+        diagonalInches: generatedQuote.diagonalInches,
+      }
+    : liveMetrics;
 
   return (
     <Box sx={{ margin: "5 auto", maxWidth: 1520, pb: 4 }}>
@@ -662,73 +687,167 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
               </Grid>
 
               <Divider sx={{ my: 2.25 }} />
-              <SectionTitle icon={<HomeWorkOutlinedIcon fontSize="small" />} title="2. THÔNG SỐ KỸ THUẬT" />
-              <Typography fontWeight={700} sx={{ mb: 0.75 }} variant="body2">Môi trường</Typography>
+              <SectionTitle icon={<HomeWorkOutlinedIcon fontSize="small" />} title="2. CẤU HÌNH KỸ THUẬT" />
+              <Typography fontWeight={700} sx={{ mb: 0.75 }} variant="body2">Môi trường hiển thị</Typography>
               <Stack direction="row" spacing={1.25} sx={{ mb: 2 }}>
                 <Button
-                  onClick={() => setSelectedEnvironment("Trong nhà")}
+                  onClick={() => {
+                    setSelectedEnvironment("Trong nhà");
+                    setGeneratedQuote(null);
+                  }}
                   startIcon={<HomeWorkOutlinedIcon />}
                   size="small"
-                  sx={{ borderRadius: 2, flex: 1, py: 0.9 }}
+                  sx={{ borderRadius: 1, flex: 1, py: 0.9 }}
                   variant={selectedEnvironment === "Trong nhà" ? "contained" : "outlined"}
                 >
-                  Indoor
+                  Trong nhà
                 </Button>
                 <Button
-                  onClick={() => setSelectedEnvironment("Ngoài trời")}
+                  onClick={() => {
+                    setSelectedEnvironment("Ngoài trời");
+                    setGeneratedQuote(null);
+                  }}
                   startIcon={<WbSunnyOutlinedIcon />}
                   size="small"
-                  sx={{ borderRadius: 2, flex: 1, py: 0.9 }}
+                  sx={{ borderRadius: 1, flex: 1, py: 0.9 }}
                   variant={selectedEnvironment === "Ngoài trời" ? "contained" : "outlined"}
                 >
-                  Outdoor
+                  Ngoài trời
                 </Button>
               </Stack>
 
-              <Grid container spacing={1.5}>
-                <Grid size={{ xs: 12 }}>
-                  <TextField fullWidth label="Model LED" select size="small" value={selectedProductId} onChange={(event) => handleProductChange(Number(event.target.value))}>
-                    {filteredProducts.map((product) => <MenuItem key={product.id} value={product.id}>{product.model} - {product.name}</MenuItem>)}
-                  </TextField>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <TextField fullWidth label="Chiều rộng (mm)" placeholder="Nhập chiều rộng" size="small" type="number" value={formInputs.requestedWidth} onChange={(event) => setFormInputs((current) => ({ ...current, requestedWidth: Number(event.target.value) }))} />
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <TextField fullWidth label="Chiều cao (mm)" placeholder="Nhập chiều cao" size="small" type="number" value={formInputs.requestedHeight} onChange={(event) => setFormInputs((current) => ({ ...current, requestedHeight: Number(event.target.value) }))} />
-                </Grid>
-                <Grid size={{ xs: 12 }}>
-                  <TextField fullWidth helperText={`Gợi ý: ${Number.isFinite(liveSuggestionCols) ? liveSuggestionCols : 0} cột`} label="Số cột module (Width)" size="small" type="number" value={formInputs.moduleColsInput} onChange={(event) => setFormInputs((current) => ({ ...current, moduleColsInput: Number(event.target.value) }))} />
-                </Grid>
-                <Grid size={{ xs: 12 }}>
-                  <TextField fullWidth helperText={`Gợi ý: ${Number.isFinite(liveSuggestionRows) ? liveSuggestionRows : 0} hàng`} label="Số hàng module (Height)" size="small" type="number" value={formInputs.moduleRowsInput} onChange={(event) => setFormInputs((current) => ({ ...current, moduleRowsInput: Number(event.target.value) }))} />
-                </Grid>
-              </Grid>
+              <Stack spacing={1.5}>
+                <Card sx={{ background: "#f8fbff", border: `1px solid ${BRAND_PRIMARY_BORDER}`, boxShadow: "none" }}>
+                  <CardContent sx={{ p: 1.5 }}>
+                    <SectionTitle title="BƯỚC 1. KÍCH THƯỚC YÊU CẦU" />
+                    <Grid container spacing={1.5}>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          helperText="Tự động theo tỉ lệ 16:9"
+                          label="Chiều rộng khảo sát (mm)"
+                          size="small"
+                          value={formInputs.requestedWidth}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Chiều cao khảo sát (mm)"
+                          placeholder="Nhập chiều cao khảo sát"
+                          size="small"
+                          type="number"
+                          value={formInputs.requestedHeight}
+                          onChange={(event) => {
+                            const nextHeight = Number(event.target.value);
+                            setFormInputs((current) => ({
+                              ...current,
+                              requestedHeight: nextHeight,
+                              requestedWidth: deriveSurveyWidthFromHeight(nextHeight),
+                            }));
+                            setGeneratedQuote(null);
+                          }}
+                        />
+                      </Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
 
-              <Box sx={{ background: BRAND_SECONDARY_SOFT, border: `1px solid ${BRAND_SECONDARY_BORDER}`, mt: 1.75, p: 1.25 }}>
-                <Typography fontWeight={700} sx={{ color: BRAND_PRIMARY, mb: 0.75 }} variant="body2">
-                  Kích thước hiển thị thực tế (mm)
-                </Typography>
-                <Typography fontSize={13} variant="body2">
-                  Rộng: {Number.isFinite(liveMetrics.actualWidth) ? liveMetrics.actualWidth : 0} mm
-                  {"  "} x {"  "}
-                  Cao: {Number.isFinite(liveMetrics.actualHeight) ? liveMetrics.actualHeight : 0} mm
-                  {"  "} | {"  "}
-                  Diện tích: {Number.isFinite(liveMetrics.actualAreaM2) ? liveMetrics.actualAreaM2.toFixed(2) : "0.00"} m²
-                </Typography>
-                <Typography fontSize={13} sx={{ mt: 0.35 }} variant="body2">
-                  Tổng số tấm module: {Number.isFinite(liveMetrics.totalModules) ? liveMetrics.totalModules : 0} tấm
-                </Typography>
-              </Box>
+                <Card sx={{ background: "#fbffef", border: `1px solid ${BRAND_SECONDARY_BORDER}`, boxShadow: "none" }}>
+                  <CardContent sx={{ p: 1.5 }}>
+                    <SectionTitle  title="BƯỚC 2. CHỌN MODULE LED" />
+                    <Grid container spacing={1.5}>
+                      <Grid size={{ xs: 12 }}>
+                        <TextField fullWidth label="Model LED" select size="small" value={selectedProductId} onChange={(event) => handleProductChange(Number(event.target.value))}>
+                          {filteredProducts.map((product) => <MenuItem key={product.id} value={product.id}>{product.model} - {product.name}</MenuItem>)}
+                        </TextField>
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Chiều rộng module (m)"
+                          size="small"
+                          value={selectedProduct ? formatMetersFromMm(selectedProduct.moduleWidth) : ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Chiều cao module (m)"
+                          size="small"
+                          value={selectedProduct ? formatMetersFromMm(selectedProduct.moduleHeight) : ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Độ phân giải rộng / module"
+                          size="small"
+                          value={selectedProduct?.pixelWidthPerModule ?? ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Độ phân giải cao / module"
+                          size="small"
+                          value={selectedProduct?.pixelHeightPerModule ?? ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Số cột rộng"
+                          size="small"
+                          value={displayMetrics?.moduleCols ?? ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          label="Số hàng cao"
+                          size="small"
+                          value={displayMetrics?.moduleRows ?? ""}
+                          InputProps={{ readOnly: true }}
+                        />
+                      </Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
+
+                <Card sx={{ background: BRAND_SECONDARY_SOFT, border: `1px solid ${BRAND_SECONDARY_BORDER}`, boxShadow: "none" }}>
+                  <CardContent sx={{ p: 1.5 }}>
+                    <SectionTitle title="BƯỚC 3. THÔNG SỐ HOÀN CHỈNH" />
+                    <Grid container spacing={1.25}>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Chiều rộng hiển thị (m)" size="small" value={displayMetrics ? formatMetersFromMm(displayMetrics.actualWidth) : ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Chiều cao hiển thị (m)" size="small" value={displayMetrics ? formatMetersFromMm(displayMetrics.actualHeight) : ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Diện tích LED (m2)" size="small" value={displayMetrics ? displayMetrics.actualAreaM2.toFixed(2) : ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Số inch" size="small" value={displayMetrics?.diagonalInches ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Độ phân giải rộng" size="small" value={displayMetrics?.resolutionWidth ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Độ phân giải cao" size="small" value={displayMetrics?.resolutionHeight ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Tổng số pixel" size="small" value={displayMetrics?.totalPixels ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Tổng số module" size="small" value={displayMetrics?.totalModules ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Tổng nguồn module" size="small" value={displayMetrics?.totalPowerSupplies ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                      <Grid size={{ xs: 6 }}><TextField fullWidth label="Tổng card tín hiệu" size="small" value={displayMetrics?.totalReceivingCards ?? ""} InputProps={{ readOnly: true }} /></Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
+              </Stack>
 
               <Divider sx={{ my: 2.25 }} />
               <SectionTitle icon={<AutoFixHighIcon fontSize="small" />} title="3. THÔNG SỐ KINH DOANH" />
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 6 }}>
-                  <TextField fullWidth label="Mức lợi nhuận gộp mong muốn (%)" size="small" type="number" value={marginRate} onChange={(event) => setMarginRate(Number(event.target.value))} />
+                  <TextField fullWidth label="Mức lợi nhuận gộp mong muốn (%)" size="small" type="number" value={marginRate} onChange={(event) => { setMarginRate(Number(event.target.value)); setGeneratedQuote(null); }} />
                 </Grid>
                 <Grid size={{ xs: 6 }}>
-                  <TextField fullWidth label="Thuế VAT (%)" size="small" type="number" value={vatRate} onChange={(event) => setVatRate(Number(event.target.value))} />
+                  <TextField fullWidth label="Thuế VAT (%)" size="small" type="number" value={vatRate} onChange={(event) => { setVatRate(Number(event.target.value)); setGeneratedQuote(null); }} />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
                   <TextField fullWidth label="Khách hàng" select size="small" value={selectedCustomerId} onChange={(event) => handleCustomerChange(Number(event.target.value))}>
@@ -751,37 +870,39 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
 
               {liveIssues.length > 0 ? (
                 <Alert severity="warning" sx={{ mt: 2 }}>
-                  {liveIssues[0].label}
+                  {liveIssues[0]}
                 </Alert>
               ) : null}
 
-              <Button fullWidth onClick={handleGenerate} size="medium" startIcon={<AutoFixHighIcon />} sx={{ borderRadius: 2.5, mt: 2, py: 1.1 }} variant="contained">
+              {/* <Button fullWidth onClick={handleGenerate} size="medium" startIcon={<AutoFixHighIcon />} sx={{ borderRadius: 2.5, mt: 2, py: 1.1 }} variant="contained">
                 Tạo / Cập nhật báo giá
-              </Button>
+              </Button> */}
             </CardContent>
           </Card>
         </Grid>
 
         <Grid size={{ lg: 8, xs: 12 }}>
           <Stack spacing={1.75}>
-            <Card sx={{ border: `1px solid ${BRAND_PRIMARY_BORDER}`, borderRadius: 3 }}>
+            <Card >
               <CardContent sx={{ p: 1.5 }}>
                 <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1.5}>
                   <Stack direction="row" spacing={1.25}>
-                    <Button onClick={handleGenerate} size="small" startIcon={<AutoFixHighIcon />} variant="contained">GEN</Button>
-                    <Button disabled={!previewResult} onClick={() => window.print()} size="small" startIcon={<PrintIcon />} variant="outlined">TẢI PDF</Button>
-                    <Button disabled={!generatedQuote} onClick={handleSave} size="small" startIcon={<SaveIcon />} variant="outlined">LƯU BÁO GIÁ</Button>
+                    <Button onClick={handleGenerate} size="small" startIcon={<AutoFixHighIcon />} >GEN</Button>
+                    <Button disabled={!previewResult || isExportingPdf} onClick={handleExportPdf} size="small" startIcon={<PrintIcon />} >
+                      {isExportingPdf ? "ĐANG XUẤT..." : "TẢI PDF"}
+                    </Button>
+                    <Button disabled={!generatedQuote} onClick={handleSave} size="small" startIcon={<SaveIcon />} >LƯU BÁO GIÁ</Button>
                   </Stack>
                   <Stack direction={{ sm: "row", xs: "column" }} spacing={1.25}>
-                    <MiniStat label="Tổng module" value={String(Number.isFinite(liveMetrics.totalModules) ? liveMetrics.totalModules : 0)} />
-                    <MiniStat label="Tổng diện tích" value={`${Number.isFinite(liveMetrics.actualAreaM2) ? liveMetrics.actualAreaM2.toFixed(2) : "0.00"} m²`} />
-                    <MiniStat label="Độ phân giải" value={`${Number.isFinite(liveMetrics.resolutionWidth) ? liveMetrics.resolutionWidth : 0} x ${Number.isFinite(liveMetrics.resolutionHeight) ? liveMetrics.resolutionHeight : 0}`} />
+                    <MiniStat label="Tổng module" value={String(displayMetrics?.totalModules ?? 0)} />
+                    <MiniStat label="Tổng diện tích" value={`${displayMetrics ? displayMetrics.actualAreaM2.toFixed(2) : "0.00"} m²`} />
+                    <MiniStat label="Độ phân giải" value={`${displayMetrics ? displayMetrics.resolutionWidth : 0} x ${displayMetrics ? displayMetrics.resolutionHeight : 0}`} />
                   </Stack>
                 </Stack>
               </CardContent>
             </Card>
 
-            <QuotePreview product={selectedProduct} quote={previewResult ? {
+            <QuotePreview ref={previewRef} product={selectedProduct} quote={previewResult ? {
               ...previewQuote,
               actualWidth: previewResult.actualWidth,
               actualHeight: previewResult.actualHeight,
@@ -799,26 +920,6 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
               lineItems: previewResult.lineItems,
             } : previewQuote} />
 
-            <Card sx={{ border: `1px solid ${BRAND_PRIMARY_BORDER}`, borderRadius: 3 }}>
-              <CardContent sx={{ p: 1.75 }}>
-                <SectionTitle icon={<DescriptionOutlinedIcon fontSize="small" />} title="Công thức tính toán" />
-                <Grid container spacing={1.25}>
-                  {FORMULA_FIELDS.map((field) => (
-                    <Grid key={field.key} size={{ md: 6, xs: 12 }}>
-                      <TextField
-                        fullWidth
-                        label={field.label}
-                        size="small"
-                        value={formulaOverrides[field.key] ?? field.defaultFormula}
-                        onChange={(event) => setFormulaOverrides((current) => ({ ...current, [field.key]: event.target.value }))}
-                        helperText="Dùng công thức JS với tên biến từ các trường phía trên"
-                      />
-                    </Grid>
-                  ))}
-                </Grid>
-              </CardContent>
-            </Card>
-
             {generatedQuote ? (
               <Card sx={{ border: `1px solid ${BRAND_PRIMARY_BORDER}` }}>
                 <CardContent sx={{ p: 1.75 }}>
@@ -828,11 +929,6 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
                     <Grid size={{ md: 4, sm: 6, xs: 12 }}><SummaryMetric label="Tổng nguồn" value={String(generatedQuote.totalPowerSupplies)} /></Grid>
                     <Grid size={{ md: 4, sm: 12, xs: 12 }}><SummaryMetric label="Tổng sau thuế" value={formatCurrency(generatedQuote.grandTotal)} /></Grid>
                   </Grid>
-                  {parityStatus ? (
-                    <Typography color={parityStatus.matches ? "success.main" : "warning.main"} sx={{ mt: 2 }} variant="body2">
-                      {parityStatus.message}
-                    </Typography>
-                  ) : null}
                 </CardContent>
               </Card>
             ) : null}
@@ -871,6 +967,9 @@ export function LedQuoteShow() {
   function QuoteShowContent() {
     const record = useRecordContext<LedQuote>();
     const [product, setProduct] = useState<LedProduct | null>(null);
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
+    const notify = useNotify();
+    const previewRef = React.useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
       let active = true;
@@ -895,6 +994,26 @@ export function LedQuoteShow() {
       return null;
     }
 
+    const handleExportPdf = async () => {
+      if (!previewRef.current) {
+        notify("Chưa có dữ liệu preview để xuất PDF.", { type: "warning" });
+        return;
+      }
+
+      setIsExportingPdf(true);
+      try {
+        await exportLedQuoteElementToPdf({
+          element: previewRef.current,
+          filename: record.code || `led-quote-${record.id}`,
+        });
+        notify("Đã xuất file PDF.", { type: "success" });
+      } catch (error) {
+        notify(error instanceof Error ? error.message : "Không thể xuất PDF.", { type: "error" });
+      } finally {
+        setIsExportingPdf(false);
+      }
+    };
+
     return (
       <SimpleShowLayout>
         <RaTextField source="code" />
@@ -902,10 +1021,10 @@ export function LedQuoteShow() {
         <RaTextField source="company" />
         <NumberField options={{ maximumFractionDigits: 2 }} source="actualAreaM2" />
         <NumberField options={{ style: "currency", currency: "VND" }} source="grandTotal" />
-        <Button onClick={() => window.print()} startIcon={<PrintIcon />} variant="outlined">
-          Tải PDF
+        <Button disabled={isExportingPdf} onClick={handleExportPdf} startIcon={<PrintIcon />} variant="outlined">
+          {isExportingPdf ? "Đang xuất PDF..." : "Tải PDF"}
         </Button>
-        <QuotePreview product={product} quote={record} />
+        <QuotePreview ref={previewRef} product={product} quote={record} />
       </SimpleShowLayout>
     );
   }

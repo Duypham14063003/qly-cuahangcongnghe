@@ -26,6 +26,52 @@ function getInstallationCostPerM2(product: LedProduct) {
   return round2(product.frameLaborPerM2 * 0.4);
 }
 
+export function deriveSurveyWidthFromHeight(height: number) {
+  return Math.round(Math.max(0, height) * 1.77);
+}
+
+export function calculateThreeStepWizardMetrics({
+  surveyHeight,
+  product,
+}: {
+  surveyHeight: number;
+  product: LedProduct;
+}): SheetMetrics {
+  const requestedHeight = Math.max(0, surveyHeight);
+  const requestedWidth = deriveSurveyWidthFromHeight(requestedHeight);
+  const moduleCols = Math.ceil(requestedWidth / product.moduleWidth);
+  const moduleRows = Math.ceil(requestedHeight / product.moduleHeight);
+  const totalModules = moduleCols * moduleRows;
+  const actualWidth = moduleCols * product.moduleWidth;
+  const actualHeight = moduleRows * product.moduleHeight;
+  const actualAreaM2 = round2((actualWidth * actualHeight) / 1_000_000);
+  const resolutionWidth = moduleCols * product.pixelWidthPerModule;
+  const resolutionHeight = moduleRows * product.pixelHeightPerModule;
+  const totalPixels = resolutionWidth * resolutionHeight;
+  const diagonalInches = Math.round(
+    Math.sqrt(actualWidth * actualWidth + actualHeight * actualHeight) / 25.4,
+  );
+  const totalPowerSupplies = Math.floor(totalModules / 8);
+  const totalReceivingCards = Math.floor(totalModules / 10);
+
+  return {
+    requestedWidth,
+    requestedHeight,
+    actualWidth,
+    actualHeight,
+    actualAreaM2,
+    moduleCols,
+    moduleRows,
+    totalModules,
+    totalPowerSupplies,
+    totalReceivingCards,
+    resolutionWidth,
+    resolutionHeight,
+    totalPixels,
+    diagonalInches,
+  };
+}
+
 export function calculateLedQuote(input: CalculationInput): CalculationResult {
   const { width, height, marginRate, vatRate, discountAmount, product } = input;
   const moduleCols = Math.ceil(width / product.moduleWidth);
