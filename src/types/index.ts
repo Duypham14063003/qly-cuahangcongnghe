@@ -18,6 +18,8 @@ export interface LedProduct {
   unitPricePerPSU: number;
   unitPricePerCard: number;
   frameLaborPerM2: number;
+  frameCostPerM2?: number;
+  installationCostPerM2?: number;
   processorPrice: number;
   cablePrice: number;
   status: string;
@@ -63,15 +65,29 @@ export interface QuoteLineItem {
   description?: string;
 }
 
+export type SheetDataValue = string | number | null;
+export type SheetData = SheetDataValue[][];
+
+export interface SheetCellStyle {
+  backgroundColor?: string;
+  color?: string;
+  fontWeight?: number;
+}
+
+export type SheetStyleMap = Record<string, SheetCellStyle>;
+
 export interface LedQuote {
   id: number;
   code: string;
   quoteDate: string;
   customerId?: number;
   customerName: string;
+  projectName?: string;
   contactName: string;
   company: string;
   ledProductId: number;
+  environment?: string;
+  marginRate?: number;
   vatRate: number;
   discountAmount: number;
   requestedWidth: number;
@@ -95,11 +111,14 @@ export interface LedQuote {
   note: string;
   status: QuoteStatus;
   lineItems: QuoteLineItem[];
+  sheetData?: SheetData;
+  sheetStyles?: SheetStyleMap;
 }
 
 export interface CalculationInput {
   width: number;
   height: number;
+  marginRate: number;
   vatRate: number;
   discountAmount: number;
   product: LedProduct;
@@ -123,4 +142,43 @@ export interface CalculationResult {
   vatAmount: number;
   grandTotal: number;
   lineItems: QuoteLineItem[];
+}
+
+export interface SheetMetrics {
+  requestedWidth: number;
+  requestedHeight: number;
+  actualWidth: number;
+  actualHeight: number;
+  actualAreaM2: number;
+  moduleCols: number;
+  moduleRows: number;
+  totalModules: number;
+  totalPowerSupplies: number;
+  totalReceivingCards: number;
+  resolutionWidth: number;
+  resolutionHeight: number;
+  totalPixels: number;
+  diagonalInches: number;
+}
+
+export type SheetMetricKey = keyof SheetMetrics;
+
+export interface LedQuoteFormInputs {
+  requestedWidth: number;
+  requestedHeight: number;
+  moduleColsInput: number;
+  moduleRowsInput: number;
+  moduleWidth: number;
+  moduleHeight: number;
+  pixelWidthPerModule: number;
+  pixelHeightPerModule: number;
+  maxModulesPerPSU: number;
+  maxModulesPerCard: number;
+}
+
+export type FormulaOverrides = Partial<Record<SheetMetricKey, string>>;
+
+export interface LedQuoteFormState {
+  requestedWidth: number;
+  requestedHeight: number;
 }

@@ -32,7 +32,9 @@ function ProductForm() {
       <NumberInput label="Đơn giá module" source="unitPricePerModule" />
       <NumberInput label="Đơn giá nguồn" source="unitPricePerPSU" />
       <NumberInput label="Đơn giá card" source="unitPricePerCard" />
-      <NumberInput label="Khung / nhân công / m2" source="frameLaborPerM2" />
+      <NumberInput label="Tổng khung + thi công / m2" source="frameLaborPerM2" />
+      <NumberInput label="Khung sắt / m2" source="frameCostPerM2" />
+      <NumberInput label="Thi công / m2" source="installationCostPerM2" />
       <NumberInput label="Giá bộ xử lý" source="processorPrice" />
       <NumberInput label="Giá dây cáp" source="cablePrice" />
       <TextInput label="Mô tả module" multiline source="moduleSpec" />

@@ -2,6 +2,7 @@ import { db } from "./db";
 import { Customer, InventoryItem, LedProduct, Order } from "../types";
 import { generateOrderCode, generateQuoteCode } from "../utils/ids";
 import { calculateLedQuote } from "../utils/led-calculator";
+import { createLedSheetData, DEFAULT_SHEET_STYLES } from "../utils/led-sheet";
 
 const ledProducts: Omit<LedProduct, "id">[] = [
   {
@@ -21,6 +22,8 @@ const ledProducts: Omit<LedProduct, "id">[] = [
     unitPricePerPSU: 320000,
     unitPricePerCard: 1250000,
     frameLaborPerM2: 850000,
+    frameCostPerM2: 500000,
+    installationCostPerM2: 350000,
     processorPrice: 4500000,
     cablePrice: 1200000,
     status: "active",
@@ -44,6 +47,8 @@ const ledProducts: Omit<LedProduct, "id">[] = [
     unitPricePerPSU: 320000,
     unitPricePerCard: 1250000,
     frameLaborPerM2: 900000,
+    frameCostPerM2: 540000,
+    installationCostPerM2: 360000,
     processorPrice: 5200000,
     cablePrice: 1500000,
     status: "active",
@@ -66,6 +71,8 @@ const ledProducts: Omit<LedProduct, "id">[] = [
     unitPricePerPSU: 350000,
     unitPricePerCard: 1450000,
     frameLaborPerM2: 1100000,
+    frameCostPerM2: 650000,
+    installationCostPerM2: 450000,
     processorPrice: 5800000,
     cablePrice: 1800000,
     status: "active",
@@ -144,9 +151,11 @@ export async function ensureSeedData() {
 
   const createdProducts = await db.ledProducts.toArray();
   const baseProduct = createdProducts[0];
+  const sheetData = createLedSheetData(baseProduct, 2655, 1500);
   const calculation = calculateLedQuote({
     width: 2655,
     height: 1500,
+    marginRate: 30,
     vatRate: 10,
     discountAmount: 0,
     product: baseProduct,
@@ -158,9 +167,12 @@ export async function ensureSeedData() {
     quoteDate: new Date().toISOString().slice(0, 10),
     customerId: 1,
     customerName: customers[0].name,
+    projectName: "Showroom demo LED",
     contactName: customers[0].name,
     company: customers[1].company,
     ledProductId: baseProduct.id,
+    environment: baseProduct.environment,
+    marginRate: 30,
     vatRate: 10,
     discountAmount: 0,
     requestedWidth: 2655,
@@ -184,6 +196,8 @@ export async function ensureSeedData() {
     note: "Bảo hành 24 tháng. Thi công trong 5-7 ngày.",
     status: "draft",
     lineItems: calculation.lineItems,
+    sheetData,
+    sheetStyles: DEFAULT_SHEET_STYLES,
   });
 
   const firstQuote = await db.ledQuotes.get(1);
