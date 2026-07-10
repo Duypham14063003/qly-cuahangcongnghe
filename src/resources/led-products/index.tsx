@@ -37,13 +37,13 @@ import {
   useRedirect,
 } from "react-admin";
 
+import { appFieldSx, appMultilineFieldSx } from "../../app/formStyles";
+import { ResourcePageActions } from "../../components/resourcePageActions";
 import { db } from "../../data/db";
 import { ensureSeedData } from "../../data/seed";
 import { InventoryItem, LedProduct } from "../../types";
 
 const FORM_PRIMARY = "#0B3C5D";
-const FORM_INPUT_BG = "#f5f5f5";
-const FORM_INPUT_BORDER = "#cfd8e3";
 
 const SAMPLE_IMPORT_TEXT = `Model\tChiều Rộng Module\tChiều Cao Module\tPixel Rộng\tPixel Cao\tGiá nhập
 P1.2 indoor\t320\t160\t256\t128\t1.330.000
@@ -173,72 +173,22 @@ function LedProductListActions() {
   const redirect = useRedirect();
   return (
     <TopToolbar>
-      <Button startIcon={<UploadFileIcon />} variant="contained" onClick={() => redirect("/led-products/import")}>
+      {/* <Button startIcon={<UploadFileIcon />} variant="contained" onClick={() => redirect("/led-products/import")}>
         Nhập nhanh từ Excel
-      </Button>
+      </Button> */}
     </TopToolbar>
   );
 }
 
-const productInputSx = {
-  width: "100%",
-  minWidth: 0,
-  "& .MuiFilledInput-root": {
-    alignItems: "flex-end",
-    // background: FORM_INPUT_BG,
-    borderRadius: 0,
-    minHeight: 54,
-    overflow: "hidden",
-    transition: "background-color 0.18s ease, box-shadow 0.18s ease",
-  },
-  "& .MuiFilledInput-root:hover": {
-    background: "#f0f2f5",
-  },
-  "& .MuiFilledInput-root.Mui-focused": {
-    background: "#f7f8fa",
-    boxShadow: "inset 0 -2px 0 #eda42f",
-  },
-  "& .MuiFilledInput-root:before": {
-    borderBottom: `1px solid ${FORM_INPUT_BORDER} !important`,
-  },
-  "& .MuiFilledInput-root:hover:not(.Mui-disabled, .Mui-error):before": {
-    borderBottom: `1px solid ${FORM_INPUT_BORDER} !important`,
-  },
-  "& .MuiFilledInput-root:after": {
-    borderBottom: "2px solid #eda42f !important",
-  },
-  "& .MuiFilledInput-input": {
-    fontSize: 18,
-    lineHeight: 1.35,
-    padding: "28px 16px 10px",
-  },
-  "& .MuiInputLabel-root": {
-    color: "#6b7280",
-    fontSize: 14,
-    left: 4,
-    transform: "translate(12px, 10px) scale(1)",
-  },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: "#eda42f",
-  },
-  "& .MuiInputLabel-root.MuiInputLabel-shrink": {
-    color: "#eda42f",
-    transform: "translate(12px, 8px) scale(0.88)",
-  },
-  "& .MuiFormHelperText-root": {
-    marginLeft: 0,
-  },
-  "& .MuiSelect-select": {
-    minHeight: "0 !important",
-  },
-} as const;
+const productInputSx = appFieldSx;
 
 function ProductTextInput(props: React.ComponentProps<typeof TextInput>) {
-  return <TextInput variant="filled" {...props} sx={{ ...productInputSx, ...(props.sx || {}) }} />;
+  const baseSx = props.multiline ? appMultilineFieldSx : productInputSx;
+  return <TextInput helperText={props.helperText ?? false} variant="filled" {...props} sx={{ ...baseSx, ...(props.sx || {}) }} />;
 }
 
 function ProductNumberInput(props: React.ComponentProps<typeof NumberInput>) {
-  return <NumberInput variant="filled" {...props} sx={{ ...productInputSx, ...(props.sx || {}) }} />;
+  return <NumberInput helperText={props.helperText ?? false} variant="filled" {...props} sx={{ ...productInputSx, ...(props.sx || {}) }} />;
 }
 
 function ProductSection({
@@ -252,8 +202,8 @@ function ProductSection({
 }) {
   return (
     <Card sx={{ border: "none", boxShadow: "none", background: "transparent" }}>
-      <CardContent sx={{ p: 2.25 }}>
-        <Stack spacing={0.5} sx={{ mb: 2 }}>
+      <CardContent sx={{ p: 1.25 }}>
+        <Stack spacing={0.35} sx={{ mb: 1.25 }}>
           <Typography fontSize={15} fontWeight={500} sx={{ color: FORM_PRIMARY }}>
             {title}
           </Typography>
@@ -263,7 +213,7 @@ function ProductSection({
             </Typography>
           ) : null}
         </Stack>
-        <Grid container spacing={1.5}>
+        <Grid container spacing={1}>
           {children}
         </Grid>
       </CardContent>
@@ -312,21 +262,21 @@ function ProductPageHeader({ mode }: { mode: "create" | "edit" }) {
         </Typography>
       </Stack> */}
 
-      <Button
+      {/* <Button
         onClick={() => redirect("/led-products/import")}
         size="small"
         startIcon={<UploadFileIcon />}
         type="button"
       >
         Nhập nhanh từ Excel
-      </Button>
+      </Button> */}
     </Stack>
   );
 }
 
 export function LedProductList() {
   return (
-    <List actions={<LedProductListActions />}>
+    <List >
       <Datagrid rowClick="edit">
         <TextField source="name" />
         <TextField source="brand" />
@@ -355,10 +305,10 @@ function ProductForm({ mode }: { mode: "create" | "edit" }) {
         },
       }}
     >
-      <Stack spacing={2.5} sx={{ width: "100%" }}>
+      <Stack spacing={1.25} sx={{ width: "100%" }}>
         <ProductPageHeader mode={mode} />
 
-        <Grid container spacing={2.5}>
+        <Grid container spacing={1.25}>
           <Grid size={{ lg: 6, xs: 12 }}>
             <ProductSection
               title="Thông tin sản phẩm"
@@ -433,7 +383,7 @@ function ProductForm({ mode }: { mode: "create" | "edit" }) {
 
 export function LedProductCreate() {
   return (
-    <Create>
+    <Create actions={<ResourcePageActions to="/led-products" />}>
       <ProductForm mode="create" />
     </Create>
   );
@@ -441,7 +391,7 @@ export function LedProductCreate() {
 
 export function LedProductEdit() {
   return (
-    <Edit>
+    <Edit actions={<ResourcePageActions to="/led-products" />}>
       <ProductForm mode="edit" />
     </Edit>
   );

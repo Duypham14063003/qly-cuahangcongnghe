@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Datagrid, DateField, EditButton, List, NumberField, Show, SimpleShowLayout, TextField as RaTextField, useNotify, useRecordContext, useRedirect } from "react-admin";
 import { useParams } from "react-router-dom";
 
+import { appFieldSx, appMultilineFieldSx } from "../../app/formStyles";
+import { BackPageAction, ResourcePageActions } from "../../components/resourcePageActions";
 import { db } from "../../data/db";
 import { ensureSeedData } from "../../data/seed";
 import { CalculationResult, Customer, LedProduct, LedQuote, LedQuoteFormInputs } from "../../types";
@@ -37,11 +39,10 @@ const COMPANY_INFO = {
   contact: "Hotline: 0909 123 456 | Email: info@ledsolutions.vn",
   website: "Website: www.ledsolutions.vn",
 };
-// TIÊU ĐỀ độc lập - tự do - hạnh phúc
-const FORMAT ={
+const FORMAT = {
   header: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
   subHeader: "Độc lập - Tự do - Hạnh phúc",
-}
+};
 
 const DEFAULT_SURVEY_HEIGHT = 1500;
 
@@ -109,60 +110,7 @@ const TextField = (props: React.ComponentProps<typeof MuiTextField>) => (
       ...(props.InputLabelProps || {}),
     }}
     sx={{
-      '& .MuiFilledInput-root': {
-        alignItems: 'flex-end',
-        background: '#eef2f8',
-        border: '1px solid transparent',
-        minHeight: 56,
-        overflow: 'hidden',
-        transition: 'border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease',
-      },
-      '& .MuiFilledInput-root:hover': {
-        background: '#e8edf5',
-      },
-      '& .MuiFilledInput-root.Mui-focused': {
-        background: '#f4f7fc',
-        borderColor: BRAND_SECONDARY,
-        boxShadow: '0 0 0 3px rgba(230, 126, 34, 0.12)',
-      },
-      '& .MuiFilledInput-root:before': {
-        borderBottom: '1px solid #adc0dd',
-      },
-      '& .MuiFilledInput-root:hover:not(.Mui-disabled, .Mui-error):before': {
-        borderBottom: '1px solid #93acd2',
-      },
-      '& .MuiFilledInput-root:after': {
-        borderBottom: `2px solid ${BRAND_SECONDARY}`,
-      },
-      '& .MuiFilledInput-input': {
-        fontSize: 14,
-        lineHeight: 1.35,
-        padding: '28px 12px 10px',
-      },
-      '& .MuiInputLabel-root': {
-        color: '#5f6b7a',
-        fontSize: 12,
-        left: 12,
-        transform: 'translate(0, 10px) scale(1)',
-      },
-      '& .MuiInputLabel-root.Mui-focused': {
-        color: '#4b5563',
-      },
-      '& .MuiInputLabel-root.MuiInputLabel-shrink': {
-        transform: 'translate(0, 8px) scale(0.9)',
-      },
-      '& .MuiFormHelperText-root': {
-        fontSize: 11,
-        marginLeft: 0,
-        marginTop: 6,
-      },
-      '& .MuiSelect-select': {
-        minHeight: '0 !important',
-      },
-      '& .MuiInputBase-input::placeholder': {
-        color: '#94a3b8',
-        opacity: 1,
-      },
+      ...(props.multiline ? appMultilineFieldSx : appFieldSx),
       ...(props.sx || {}),
     }}
   />
@@ -175,31 +123,77 @@ const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>
   const lineItems = quote.lineItems ?? [];
   return (
     <Box ref={ref} className="print-sheet" sx={{ background: "#fff", border: `1px solid ${BRAND_PRIMARY_BORDER}`, color: "#111", p: { sm: 2.25, xs: 1.5 } }}>
-      <Stack direction={{ sm: "row", xs: "column" }} justifyContent="space-between" spacing={1.5} >
-        <Stack direction="row" spacing={2}>
-          
-          <Box>
-            <Typography fontSize={20} fontWeight={500} sx={{ color: BRAND_PRIMARY, letterSpacing: 0.3 }}>
-              {COMPANY_INFO.name}
-            </Typography>
-            <Typography fontSize={13} variant="body2">{COMPANY_INFO.address}</Typography>
-            <Typography fontSize={13} variant="body2">{COMPANY_INFO.contact}</Typography>
-            <Typography fontSize={13} variant="body2">{COMPANY_INFO.website}</Typography>
-          </Box>
-        </Stack>
-        <Stack direction={{ sm: "row", xs: "column" }} spacing={1.5}>
-          <Box sx={{ alignSelf: "flex-start", minWidth: 176, p: 1.25 }}>
-            <Typography fontSize={13} fontWeight={500}  variant="body2">{FORMAT.header}</Typography>
+      <Stack
+        direction={{ sm: "row", xs: "column" }}
+        justifyContent="space-between"
+        spacing={{ sm: 2, xs: 1.5 }}
+        sx={{ alignItems: "flex-start" }}
+      >
+        <Box sx={{ flex: 1, maxWidth: { sm: "62%", xs: "100%" }, pr: { sm: 2, xs: 0 } }}>
+          <Typography
+            sx={{
+              color: BRAND_PRIMARY,
+              fontSize: { sm: 25, xs: 20 },
+              fontWeight: 500,
+              lineHeight: 1.15,
+              textTransform: "uppercase",
+            }}
+          >
+            {COMPANY_INFO.name}
+          </Typography>
+          <Typography fontSize={12.5} sx={{ mt: 1.1 }} variant="body2">
+            {COMPANY_INFO.address}
+          </Typography>
+          <Typography fontSize={12.5} sx={{ mt: 0.35 }} variant="body2">
+            {COMPANY_INFO.contact}
+          </Typography>
+          <Typography fontSize={12.5} sx={{ mt: 0.35 }} variant="body2">
+            {COMPANY_INFO.website}
+          </Typography>
+        </Box>
 
-            <Typography fontSize={13} sx={{ mt: 0.5, justifyContent: "center", alignItems: "center" }} variant="body2">{FORMAT.subHeader}</Typography>
-          </Box>
-
-
-        </Stack>
-       
+        <Box
+          sx={{
+            alignSelf: { sm: "flex-start", xs: "center" },
+            minWidth: { sm: 320, xs: "100%" },
+            pt: 0.5,
+            textAlign: "center",
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: 13.5,
+              fontWeight: 500,
+              lineHeight: 1.25,
+              textTransform: "uppercase",
+            }}
+            variant="body2"
+          >
+            {FORMAT.header}
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: 13,
+              fontWeight: 500,
+              lineHeight: 1.2,
+              mt: 0.55,
+            }}
+            variant="body2"
+          >
+            {FORMAT.subHeader}
+          </Typography>
+          <Box
+            sx={{
+              borderBottom: "1px solid #111",
+              mx: "auto",
+              mt: 0.65,
+              width: 132,
+            }}
+          />
+        </Box>
       </Stack>
 
-      <Typography align="center" fontSize={{ sm: 28, xs: 24 }} fontWeight={500} sx={{ color: "#0f172a", mt: 2 }} variant="h4">
+      <Typography align="center" fontSize={{ sm: 28, xs: 24 }} fontWeight={500} sx={{ color: "#0f172a", mt: 2.5 }} variant="h4">
         BẢNG CHÀO GIÁ MÀN HÌNH LED CHUYÊN DỤNG
       </Typography>
 
@@ -681,6 +675,9 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
 
   return (
     <Box sx={{ margin: "5 auto", maxWidth: 1520, pb: 4 }}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
+        <BackPageAction to="/led-quotes" />
+      </Box>
       <Grid container spacing={1.75}>
         <Grid size={{ lg: 4, xs: 12 }}>
           <Card sx={{  overflow: "hidden", position: { lg: "sticky" }, top: { lg: 88 } }}>
@@ -856,7 +853,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
               <SectionTitle icon={<AutoFixHighIcon fontSize="small" />} title="3. THÔNG SỐ KINH DOANH" />
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 6 }}>
-                  <TextField fullWidth label="Mức lợi nhuận gộp mong muốn (%)" size="small" type="number" value={marginRate} onChange={(event) => { setMarginRate(Number(event.target.value)); setGeneratedQuote(null); }} />
+                  <TextField fullWidth label="Mức lợi nhuận mong muốn" size="small" type="number" value={marginRate} onChange={(event) => { setMarginRate(Number(event.target.value)); setGeneratedQuote(null); }} />
                 </Grid>
                 <Grid size={{ xs: 6 }}>
                   <TextField fullWidth label="Thuế VAT (%)" size="small" type="number" value={vatRate} onChange={(event) => { setVatRate(Number(event.target.value)); setGeneratedQuote(null); }} />
@@ -1042,7 +1039,7 @@ export function LedQuoteShow() {
   }
 
   return (
-    <Show>
+    <Show actions={<ResourcePageActions showEdit to="/led-quotes" />}>
       <QuoteShowContent />
     </Show>
   );

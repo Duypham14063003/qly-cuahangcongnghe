@@ -18,11 +18,12 @@ import {
 } from "../resources/led-quotes";
 import { OrderCreate, OrderEdit, OrderList } from "../resources/orders";
 import { dataProvider } from "../data/dataProvider";
+import { i18nProvider } from "./i18n";
 import { theme } from "./theme";
 
 export function App() {
   return (
-    <Admin dashboard={DashboardPage} dataProvider={dataProvider} theme={theme}>
+    <Admin dashboard={DashboardPage} dataProvider={dataProvider} i18nProvider={i18nProvider} theme={theme}>
       <CustomRoutes>
         <Route path="/quotes/new" element={<LedQuoteCreate />} />
         <Route path="/led-products/import" element={<LedProductImport />} />

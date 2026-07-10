@@ -56,6 +56,11 @@ export interface Order {
   totalAmount: number;
 }
 
+export interface AppMeta {
+  key: string;
+  value: string;
+}
+
 export interface QuoteLineItem {
   label: string;
   unit: string;

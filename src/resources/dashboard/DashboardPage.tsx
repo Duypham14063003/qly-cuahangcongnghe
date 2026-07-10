@@ -25,7 +25,7 @@ function StatCard({
         <Typography color="text.secondary" variant="body2">
           {title}
         </Typography>
-        <Typography sx={{ mt: 1, fontWeight: 500 }} variant="h4">
+        <Typography sx={{ mt: 1 }} >
           {value}
         </Typography>
         <Typography sx={{ mt: 1 }} variant="body2">
@@ -62,12 +62,8 @@ export function DashboardPage() {
           <Typography variant="h5">Demo báo giá màn hình LED</Typography>
         </Box>
         <Button
-          color="secondary"
           component={Link}
-          size="large"
-          startIcon={<ReceiptLongIcon />}
           to="/led-quotes/create"
-          variant="contained"
         >
           Tạo báo giá mới
         </Button>
@@ -92,7 +88,7 @@ export function DashboardPage() {
         <Grid size={{ lg: 8, xs: 12 }}>
           <Card>
             <CardContent>
-              <Typography variant="h6">Báo giá gần đây</Typography>
+              <Typography >Báo giá gần đây</Typography>
               <Stack spacing={1.5} sx={{ mt: 2 }}>
                 {quotes.map((quote) => (
                   <Box
