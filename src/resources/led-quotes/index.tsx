@@ -45,6 +45,66 @@ const FORMAT = {
 };
 
 const DEFAULT_SURVEY_HEIGHT = 1500;
+const EXPORT_SHEET_WIDTH = 1120;
+
+const exportStyles = {
+  page: {
+    background: "#ffffff",
+    color: "#111111",
+    fontFamily: "Arial, Helvetica, sans-serif",
+    width: `${EXPORT_SHEET_WIDTH}px`,
+    padding: "24px",
+    boxSizing: "border-box" as const,
+  },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: "24px",
+  },
+  title: {
+    color: BRAND_PRIMARY,
+    fontSize: "28px",
+    fontWeight: 700,
+    lineHeight: 1.15,
+    textTransform: "uppercase" as const,
+  },
+  bodyText: {
+    fontSize: "13px",
+    lineHeight: 1.5,
+    margin: 0,
+  },
+  centeredText: {
+    textAlign: "center" as const,
+    fontSize: "13px",
+    lineHeight: 1.35,
+    margin: 0,
+  },
+  sectionHeading: {
+    textAlign: "center" as const,
+    background: BRAND_PRIMARY_SOFT,
+    color: BRAND_PRIMARY,
+    fontWeight: 700,
+    padding: "8px 10px",
+    border: "1px solid #cbd5e1",
+    fontSize: "13px",
+  },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse" as const,
+    marginTop: "16px",
+    fontSize: "13px",
+  },
+  cell: {
+    border: "1px solid #cbd5e1",
+    padding: "8px 10px",
+    verticalAlign: "top" as const,
+  },
+  accentCell: {
+    color: "#c62828",
+    fontWeight: 700,
+  },
+} satisfies Record<string, React.CSSProperties>;
 
 function formatMetersFromMm(value: number, digits = 2) {
   return (value / 1000).toFixed(digits);
@@ -115,6 +175,152 @@ const TextField = (props: React.ComponentProps<typeof MuiTextField>) => (
     }}
   />
 );
+
+function StaticQuotePrintDom({
+  quote,
+  product,
+}: {
+  quote: Partial<LedQuote>;
+  product?: LedProduct | null;
+}) {
+  const lineItems = quote.lineItems ?? [];
+
+  return (
+    <div style={exportStyles.page}>
+      <div style={exportStyles.row}>
+        <div style={{ flex: 1, maxWidth: "62%" }}>
+          <div style={exportStyles.title}>{COMPANY_INFO.name}</div>
+          <p style={{ ...exportStyles.bodyText, marginTop: "10px" }}>{COMPANY_INFO.address}</p>
+          <p style={exportStyles.bodyText}>{COMPANY_INFO.contact}</p>
+          <p style={exportStyles.bodyText}>{COMPANY_INFO.website}</p>
+        </div>
+
+        <div style={{ minWidth: "320px", textAlign: "center" }}>
+          <p style={{ ...exportStyles.centeredText, fontWeight: 700, textTransform: "uppercase" }}>{FORMAT.header}</p>
+          <p style={{ ...exportStyles.centeredText, fontWeight: 700, marginTop: "6px" }}>{FORMAT.subHeader}</p>
+          <div style={{ borderBottom: "1px solid #111111", margin: "8px auto 0", width: "132px" }} />
+        </div>
+      </div>
+
+      <div style={{ color: "#0f172a", fontSize: "28px", fontWeight: 700, marginTop: "24px", textAlign: "center" }}>
+        BẢNG CHÀO GIÁ MÀN HÌNH LED CHUYÊN DỤNG
+      </div>
+
+      <div style={{ ...exportStyles.row, marginTop: "18px", gap: "16px" }}>
+        <div>
+          <p style={exportStyles.bodyText}>Kính gửi: {quote.customerName ?? "Quý khách hàng"}</p>
+          <p style={exportStyles.bodyText}>Tên dự án: {quote.projectName ?? "-"}</p>
+        </div>
+        <div>
+          <p style={exportStyles.bodyText}>Mã báo giá: {quote.code ?? "-"}</p>
+          <p style={exportStyles.bodyText}>Ngày báo giá: {quote.quoteDate ?? "-"}</p>
+        </div>
+      </div>
+
+      <table style={exportStyles.table}>
+        <thead>
+          <tr>
+            <th colSpan={4} style={exportStyles.sectionHeading}>THÔNG SỐ KỸ THUẬT TỔNG QUAN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style={exportStyles.cell}>Thương hiệu</td>
+            <td style={exportStyles.cell}>{product?.brand ?? "-"}</td>
+            <td style={exportStyles.cell}>Kích thước hiển thị (W x H)</td>
+            <td style={{ ...exportStyles.cell, ...exportStyles.accentCell }}>{quote.actualWidth ?? 0} x {quote.actualHeight ?? 0}</td>
+          </tr>
+          <tr>
+            <td style={exportStyles.cell}>Xuất xứ</td>
+            <td style={exportStyles.cell}>{product?.origin ?? "-"}</td>
+            <td style={exportStyles.cell}>Tổng diện tích (m2)</td>
+            <td style={{ ...exportStyles.cell, ...exportStyles.accentCell }}>{quote.actualAreaM2 ?? 0}</td>
+          </tr>
+          <tr>
+            <td style={exportStyles.cell}>Model LED</td>
+            <td style={exportStyles.cell}>{product?.model ?? "-"}</td>
+            <td style={exportStyles.cell}>Kích thước (inch)</td>
+            <td style={{ ...exportStyles.cell, ...exportStyles.accentCell }}>{quote.diagonalInches ?? 0}</td>
+          </tr>
+          <tr>
+            <td style={exportStyles.cell}>Điểm ảnh LED</td>
+            <td style={exportStyles.cell}>{product?.ledPoint ?? "-"}</td>
+            <td style={exportStyles.cell}>Độ phân giải</td>
+            <td style={{ ...exportStyles.cell, ...exportStyles.accentCell }}>{quote.resolutionWidth ?? 0} x {quote.resolutionHeight ?? 0}</td>
+          </tr>
+          <tr>
+            <td style={exportStyles.cell}>Môi trường hoạt động</td>
+            <td style={exportStyles.cell}>{product?.environment ?? "-"}</td>
+            <td style={exportStyles.cell}>Tổng số module</td>
+            <td style={{ ...exportStyles.cell, ...exportStyles.accentCell }}>{quote.totalModules ?? 0}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table style={exportStyles.table}>
+        <thead>
+          <tr>
+            <th colSpan={6} style={exportStyles.sectionHeading}>CHI TIẾT BÁO GIÁ</th>
+          </tr>
+          <tr>
+            {["STT", "DANH MỤC SẢN PHẨM", "ĐVT", "SỐ LƯỢNG", "ĐƠN GIÁ BÁN (VND)", "THÀNH TIỀN (VND)"].map((label) => (
+              <th key={label} style={{ ...exportStyles.cell, fontWeight: 700, textAlign: "left" }}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lineItems.map((item, index) => (
+            <tr key={`${item.label}-${index}`}>
+              <td style={exportStyles.cell}>{index + 1}</td>
+              <td style={exportStyles.cell}>
+                <div style={{ fontWeight: 700 }}>{item.label}</div>
+                {item.description ? <div style={{ color: "#475569", fontSize: "12px", marginTop: "4px" }}>{item.description}</div> : null}
+              </td>
+              <td style={exportStyles.cell}>{item.unit}</td>
+              <td style={exportStyles.cell}>{item.quantity}</td>
+              <td style={exportStyles.cell}>{formatCurrency(item.unitPrice)}</td>
+              <td style={exportStyles.cell}>{formatCurrency(item.amount)}</td>
+            </tr>
+          ))}
+          <tr>
+            <td colSpan={4} style={exportStyles.cell} />
+            <td style={{ ...exportStyles.cell, fontWeight: 700 }}>TỔNG CỘNG TRƯỚC VAT</td>
+            <td style={{ ...exportStyles.cell, fontWeight: 700 }}>{formatCurrency(quote.beforeTax ?? 0)}</td>
+          </tr>
+          <tr>
+            <td colSpan={4} style={exportStyles.cell} />
+            <td style={{ ...exportStyles.cell, fontWeight: 700 }}>THUẾ VAT</td>
+            <td style={{ ...exportStyles.cell, fontWeight: 700 }}>{formatCurrency(quote.vatAmount ?? 0)}</td>
+          </tr>
+          <tr>
+            <td colSpan={4} style={exportStyles.cell} />
+            <td style={{ ...exportStyles.cell, background: BRAND_PRIMARY, color: "#ffffff", fontWeight: 700 }}>TỔNG CỘNG</td>
+            <td style={{ ...exportStyles.cell, background: BRAND_PRIMARY, color: "#ffffff", fontWeight: 700 }}>{formatCurrency(quote.grandTotal ?? 0)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style={{ display: "grid", gap: "18px", gridTemplateColumns: "1.4fr 1fr 1fr", marginTop: "18px" }}>
+        <div>
+          <div style={{ color: BRAND_PRIMARY, fontSize: "13px", fontWeight: 700, marginBottom: "10px" }}>ĐIỀU KHOẢN THƯƠNG MẠI</div>
+          <p style={exportStyles.bodyText}>• {quote.note ?? "Bảo hành 24 tháng. Thi công trong 5-7 ngày."}</p>
+          <p style={exportStyles.bodyText}>• Thanh toán: 50% khi ký hợp đồng, 50% còn lại khi nghiệm thu.</p>
+          <p style={exportStyles.bodyText}>• Báo giá có hiệu lực trong vòng 15 ngày.</p>
+        </div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700 }}>ĐẠI DIỆN CÔNG TY</div>
+          <div style={{ fontSize: "12px", marginTop: "4px" }}>(Ký, ghi rõ họ tên)</div>
+          <div style={{ height: "72px" }} />
+        </div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700 }}>ĐẠI DIỆN KHÁCH HÀNG</div>
+          <div style={{ fontSize: "12px", marginTop: "4px" }}>(Ký, ghi rõ họ tên)</div>
+          <div style={{ height: "72px" }} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const QuotePreview = React.forwardRef<HTMLDivElement, { quote: Partial<LedQuote>; product?: LedProduct | null }>(function QuotePreview(
   { quote, product },
@@ -369,7 +575,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
   const [generatedQuote, setGeneratedQuote] = useState<CalculationResult | null>(null);
   const [existingQuoteCode, setExistingQuoteCode] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const previewRef = React.useRef<HTMLDivElement | null>(null);
+  const exportPreviewRef = React.useRef<HTMLDivElement | null>(null);
 
   const filteredProducts = useMemo(
     () => products.filter((product) => product.environment === selectedEnvironment),
@@ -637,7 +843,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
   const previewResult = generatedQuote ?? liveQuote;
 
   const handleExportPdf = useCallback(async () => {
-    if (!previewRef.current || !previewResult) {
+    if (!exportPreviewRef.current || !previewResult) {
       notify("Chưa có dữ liệu preview để xuất PDF.", { type: "warning" });
       return;
     }
@@ -645,7 +851,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
     setIsExportingPdf(true);
     try {
       await exportLedQuoteElementToPdf({
-        element: previewRef.current,
+        element: exportPreviewRef.current,
         filename: existingQuoteCode ?? generateQuoteCode(),
       });
       notify("Đã xuất file PDF.", { type: "success" });
@@ -911,7 +1117,7 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
               </CardContent>
             </Card>
 
-            <QuotePreview ref={previewRef} product={selectedProduct} quote={previewResult ? {
+            <QuotePreview product={selectedProduct} quote={previewResult ? {
               ...previewQuote,
               actualWidth: previewResult.actualWidth,
               actualHeight: previewResult.actualHeight,
@@ -928,6 +1134,40 @@ function QuoteBuilder({ mode }: { mode: QuoteBuilderMode }) {
               grandTotal: previewResult.grandTotal,
               lineItems: previewResult.lineItems,
             } : previewQuote} />
+            <div
+              aria-hidden="true"
+              style={{
+                left: "-100000px",
+                pointerEvents: "none",
+                position: "fixed",
+                top: 0,
+                width: `${EXPORT_SHEET_WIDTH}px`,
+                zIndex: -1,
+              }}
+            >
+              <div ref={exportPreviewRef}>
+                <StaticQuotePrintDom
+                  product={selectedProduct}
+                  quote={previewResult ? {
+                    ...previewQuote,
+                    actualWidth: previewResult.actualWidth,
+                    actualHeight: previewResult.actualHeight,
+                    actualAreaM2: previewResult.actualAreaM2,
+                    totalModules: previewResult.totalModules,
+                    totalPowerSupplies: previewResult.totalPowerSupplies,
+                    totalReceivingCards: previewResult.totalReceivingCards,
+                    resolutionWidth: previewResult.resolutionWidth,
+                    resolutionHeight: previewResult.resolutionHeight,
+                    totalPixels: previewResult.totalPixels,
+                    diagonalInches: previewResult.diagonalInches,
+                    beforeTax: previewResult.beforeTax,
+                    vatAmount: previewResult.vatAmount,
+                    grandTotal: previewResult.grandTotal,
+                    lineItems: previewResult.lineItems,
+                  } : previewQuote}
+                />
+              </div>
+            </div>
 
             {generatedQuote ? (
               <Card sx={{ border: `1px solid ${BRAND_PRIMARY_BORDER}` }}>
@@ -978,7 +1218,7 @@ export function LedQuoteShow() {
     const [product, setProduct] = useState<LedProduct | null>(null);
     const [isExportingPdf, setIsExportingPdf] = useState(false);
     const notify = useNotify();
-    const previewRef = React.useRef<HTMLDivElement | null>(null);
+    const exportPreviewRef = React.useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
       let active = true;
@@ -1004,7 +1244,7 @@ export function LedQuoteShow() {
     }
 
     const handleExportPdf = async () => {
-      if (!previewRef.current) {
+      if (!exportPreviewRef.current) {
         notify("Chưa có dữ liệu preview để xuất PDF.", { type: "warning" });
         return;
       }
@@ -1012,7 +1252,7 @@ export function LedQuoteShow() {
       setIsExportingPdf(true);
       try {
         await exportLedQuoteElementToPdf({
-          element: previewRef.current,
+          element: exportPreviewRef.current,
           filename: record.code || `led-quote-${record.id}`,
         });
         notify("Đã xuất file PDF.", { type: "success" });
@@ -1033,7 +1273,22 @@ export function LedQuoteShow() {
         <Button disabled={isExportingPdf} onClick={handleExportPdf} startIcon={<PrintIcon />} variant="outlined">
           {isExportingPdf ? "Đang xuất PDF..." : "Tải PDF"}
         </Button>
-        <QuotePreview ref={previewRef} product={product} quote={record} />
+        <QuotePreview product={product} quote={record} />
+        <div
+          aria-hidden="true"
+          style={{
+            left: "-100000px",
+            pointerEvents: "none",
+            position: "fixed",
+            top: 0,
+            width: `${EXPORT_SHEET_WIDTH}px`,
+            zIndex: -1,
+          }}
+        >
+          <div ref={exportPreviewRef}>
+            <StaticQuotePrintDom product={product} quote={record} />
+          </div>
+        </div>
       </SimpleShowLayout>
     );
   }
