@@ -1,4 +1,5 @@
 import UploadFileIcon from "@mui/icons-material/UploadFile";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import {
   Alert,
   Box,
@@ -19,16 +20,20 @@ import { useState } from "react";
 import {
   Create,
   Datagrid,
+  DeleteButton,
   Edit,
   EditButton,
   List,
   NumberField,
   NumberInput,
+  SaveButton,
   SimpleForm,
   TextField,
   TextInput,
   TopToolbar,
+  Toolbar,
   useNotify,
+  useRecordContext,
   useRedirect,
 } from "react-admin";
 
@@ -266,6 +271,59 @@ function ProductSection({
   );
 }
 
+function ProductFormToolbar({ mode }: { mode: "create" | "edit" }) {
+  return (
+    <Toolbar sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%" }}>
+      <SaveButton label="LƯU" />
+      {mode === "edit" ? <DeleteButton label="XÓA" /> : <Box />}
+    </Toolbar>
+  );
+}
+
+function ProductPageHeader({ mode }: { mode: "create" | "edit" }) {
+  const redirect = useRedirect();
+  const record = useRecordContext<LedProduct>();
+  const contextLabel =
+    mode === "create"
+      ? "Tạo mới"
+      : record?.model
+        ? `Chỉnh sửa / ${record.model}`
+        : "Chỉnh sửa";
+
+  return (
+    <Stack
+      direction={{ sm: "row", xs: "column" }}
+      justifyContent="space-between"
+      spacing={1.5}
+      sx={{ alignItems: { sm: "center", xs: "flex-start" }, mb: 1 }}
+    >
+      {/* <Stack spacing={0.5}>
+        <Button
+          onClick={() => redirect("/led-products")}
+          size="small"
+          startIcon={<ArrowBackRoundedIcon />}
+          sx={{ minWidth: 0, px: 0.5 }}
+          type="button"
+        >
+          Quay lại danh sách
+        </Button>
+        <Typography fontSize={18} fontWeight={500} sx={{ color: FORM_PRIMARY }}>
+          Cấu hình sản phẩm LED / {contextLabel}
+        </Typography>
+      </Stack> */}
+
+      <Button
+        onClick={() => redirect("/led-products/import")}
+        size="small"
+        startIcon={<UploadFileIcon />}
+        type="button"
+      >
+        Nhập nhanh từ Excel
+      </Button>
+    </Stack>
+  );
+}
+
 export function LedProductList() {
   return (
     <List actions={<LedProductListActions />}>
@@ -285,9 +343,10 @@ export function LedProductList() {
   );
 }
 
-function ProductForm() {
+function ProductForm({ mode }: { mode: "create" | "edit" }) {
   return (
     <SimpleForm
+      toolbar={<ProductFormToolbar mode={mode} />}
       sx={{
         maxWidth: "none",
         px: { md: 1, xs: 0 },
@@ -297,12 +356,7 @@ function ProductForm() {
       }}
     >
       <Stack spacing={2.5} sx={{ width: "100%" }}>
-        <Box>
-          <Typography fontSize={18} fontWeight={500} sx={{ color: FORM_PRIMARY }}>
-            Cấu hình sản phẩm LED
-          </Typography>
-        
-        </Box>
+        <ProductPageHeader mode={mode} />
 
         <Grid container spacing={2.5}>
           <Grid size={{ lg: 6, xs: 12 }}>
@@ -380,7 +434,7 @@ function ProductForm() {
 export function LedProductCreate() {
   return (
     <Create>
-      <ProductForm />
+      <ProductForm mode="create" />
     </Create>
   );
 }
@@ -388,7 +442,7 @@ export function LedProductCreate() {
 export function LedProductEdit() {
   return (
     <Edit>
-      <ProductForm />
+      <ProductForm mode="edit" />
     </Edit>
   );
 }
